@@ -2,13 +2,8 @@
 /**
  * CampusTask - Admin Category Management
  * 
- * Course: CSE 2291 - Database Management System (DBMS)
- * Role: Administration (Person A - Feature A8)
- * Demonstrates:
- *  - Strict RBAC: Admin only
- *  - CRUD operations on categories table
- *  - Referential integrity check before deleting in-use categories
- *  - Duplicate category name prevention with friendly user feedback
+ * Midnight Navy + Champagne Gold Theme
+ * Admin sidebar layout, interactive add/edit form & categories moderation table
  */
 
 $page_title = 'Category Management';
@@ -35,7 +30,12 @@ if ($edit_id > 0) {
 }
 
 // Handle POST actions (Add, Edit, Delete)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    if (!validate_csrf()) {
+        set_flash('error', 'Security verification failed (invalid CSRF token). Please try again.');
+        redirect('admin/categories.php');
+    }
+
     $action = $_POST['action'] ?? '';
 
     // ACTION: ADD CATEGORY
@@ -50,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($errors)) {
-            // Check for duplicate name
             $dup_check = $pdo->prepare('SELECT category_id FROM categories WHERE LOWER(category_name) = LOWER(:name) LIMIT 1');
             $dup_check->execute([':name' => $category_name]);
             if ($dup_check->fetch()) {
@@ -63,9 +62,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':desc' => $description ?: null
                     ]);
 
+                    log_admin_activity('CREATE_CATEGORY', 'CATEGORY', (int)$pdo->lastInsertId, "Created category '{$category_name}'");
                     set_flash('success', "Category '{$category_name}' created successfully!");
                     redirect('admin/categories.php');
-                } catch (PDOException $e) {
+                } catch (Throwable $e) {
                     $errors[] = 'Database error creating category: ' . $e->getMessage();
                 }
             }
@@ -89,7 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($errors)) {
-            // Check for duplicate name excluding itself
             $dup_check = $pdo->prepare('SELECT category_id FROM categories WHERE LOWER(category_name) = LOWER(:name) AND category_id != :id LIMIT 1');
             $dup_check->execute([':name' => $category_name, ':id' => $category_id]);
             if ($dup_check->fetch()) {
@@ -103,9 +102,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':id'   => $category_id
                     ]);
 
+                    log_admin_activity('EDIT_CATEGORY', 'CATEGORY', $category_id, "Updated category '{$category_name}' (#{$category_id})");
                     set_flash('success', "Category '{$category_name}' updated successfully!");
                     redirect('admin/categories.php');
-                } catch (PDOException $e) {
+                } catch (Throwable $e) {
                     $errors[] = 'Database error updating category: ' . $e->getMessage();
                 }
             }
@@ -116,35 +116,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($action === 'delete') {
         $category_id = (int)($_POST['category_id'] ?? 0);
 
-        if ($category_id <= 0) {
-            set_flash('error', 'Invalid category ID.');
-            redirect('admin/categories.php');
-        }
-
-        // Safety check: is this category used by any tasks?
-        $use_stmt = $pdo->prepare('SELECT COUNT(*) FROM tasks WHERE category_id = :id');
-        $use_stmt->execute([':id' => $category_id]);
-        $tasks_using = (int)$use_stmt->fetchColumn();
-
-        if ($tasks_using > 0) {
-            set_flash('error', "Cannot delete category: it is currently referenced by {$tasks_using} task(s). Please reassign or remove those tasks first.");
-            redirect('admin/categories.php');
-        }
-
         try {
             $del_stmt = $pdo->prepare('DELETE FROM categories WHERE category_id = :id');
             $del_stmt->execute([':id' => $category_id]);
 
+            log_admin_activity('DELETE_CATEGORY', 'CATEGORY', $category_id, "Deleted category #{$category_id}");
             set_flash('success', 'Category deleted successfully.');
             redirect('admin/categories.php');
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
             set_flash('error', 'Database error deleting category: ' . $e->getMessage());
             redirect('admin/categories.php');
         }
     }
 }
 
-// Fetch all categories with real-time task counts
+// Fetch all categories
 $categories_stmt = $pdo->query('
     SELECT 
         c.category_id,
@@ -155,152 +141,266 @@ $categories_stmt = $pdo->query('
     FROM categories c
     LEFT JOIN tasks t ON c.category_id = t.category_id
     GROUP BY c.category_id
-    ORDER BY c.category_name ASC
+    ORDER BY c.category_id ASC
 ');
 $categories = $categories_stmt->fetchAll();
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<div style="max-width: 1100px; margin: 2rem auto;">
-    <!-- Page Header -->
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
-        <div>
-            <h1 style="font-size: 1.85rem; font-weight: 700; color: var(--gray-900); margin-bottom: 0.25rem;">
-                Category Management
-            </h1>
-            <p style="color: var(--gray-600); font-size: 0.95rem;">
-                Create, update, and manage task categories across the campus marketplace.
-            </p>
-        </div>
-        <a href="<?= BASE_URL ?>/admin/dashboard.php" class="btn btn-secondary">
-            &larr; Admin Dashboard
-        </a>
-    </div>
+<style>
+/* Admin Workspace Alignment & Layout Optimization */
+.container.main-wrapper {
+    max-width: 1380px !important;
+    width: 100% !important;
+}
+.dash-layout {
+    display: grid !important;
+    grid-template-columns: 224px minmax(0, 1fr) !important;
+    gap: 24px !important;
+    align-items: start !important;
+}
+.dash-sidebar {
+    position: sticky !important;
+    top: 96px !important;
+    z-index: 10 !important;
+    width: 100% !important;
+}
+.dash-main {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+</style>
 
-    <?php if (!empty($errors)): ?>
-        <div class="flash-alert flash-error" style="margin-bottom: 1.5rem;">
-            <ul style="margin-left: 1.25rem; margin-bottom: 0;">
-                <?php foreach ($errors as $error): ?>
-                    <li><?= e($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
-
-    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: start;">
-        <!-- Left Column: Add / Edit Category Form -->
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">
-                    <?= $edit_category ? 'Edit Category' : 'Add New Category' ?>
-                </h3>
+<!-- Admin Categories Layout -->
+<div class="dash-layout" style="margin-top: 15px; margin-bottom: 60px;">
+    <!-- Dark Deep Sidebar with Admin Navigation -->
+    <aside class="dash-sidebar">
+        <div style="padding: 0 10px 18px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.09em;">
+                Administration
             </div>
-            <div class="card-body">
+            <div style="font-size: 1.18rem; font-weight: 800; color: var(--white); margin-top: 4px; display: flex; align-items: center; gap: 8px;">
+                <span>🛡️</span> Command Desk
+            </div>
+        </div>
+
+        <ul class="dash-nav-list">
+            <li>
+                <a href="<?= BASE_URL ?>/admin/dashboard.php" class="dash-nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/users.php" class="dash-nav-link">
+                    <span>👥</span> User Governance
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/tasks.php" class="dash-nav-link">
+                    <span>📋</span> Task Supervision
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/proposals.php" class="dash-nav-link">
+                    <span>📨</span> Proposals
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/categories.php" class="dash-nav-link active">
+                    <span>📁</span> Categories
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/skills.php" class="dash-nav-link">
+                    <span>⚡</span> Skills Tagging
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/reviews.php" class="dash-nav-link">
+                    <span>★</span> Reviews &amp; Safety
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/admin/profile.php" class="dash-nav-link">
+                    <span>👤</span> Admin Profile
+                </a>
+            </li>
+            <li>
+                <a href="<?= BASE_URL ?>/logout.php" class="dash-nav-link" style="color: #EF4444; margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px;">
+                    <span>🚪</span> Logout
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="dash-main">
+        <!-- Header Banner -->
+        <div class="sr" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+            <div>
+                <div style="font-size: 0.85rem; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
+                    Taxonomy Architecture
+                </div>
+                <h1 style="font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; color: var(--white); margin: 0;">
+                    Category Management
+                </h1>
+                <p style="font-size: 0.88rem; color: var(--muted); margin: 4px 0 0 0;">
+                    Organize student specializations, refine marketplace filters, and audit task volume.
+                </p>
+            </div>
+            <a href="<?= BASE_URL ?>/admin/dashboard.php" class="ct-pill ct-pill--dark ct-pill--sm">
+                &larr; Admin Overview
+            </a>
+        </div>
+
+        <?php if (!empty($errors)): ?>
+            <div class="flash-alert flash-error" style="margin-bottom: 20px;">
+                <ul style="margin: 0; padding-left: 20px;">
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+
+        <!-- 2 Column Layout: Add/Edit Form (Left) & Categories Directory (Right) -->
+        <div style="display: grid; grid-template-columns: minmax(320px, 380px) 1fr; gap: 24px; align-items: start;">
+            <!-- Left Card: Add / Edit Form -->
+            <div class="ct-card sr" style="padding: 24px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px;">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(230,194,122,0.2); color: var(--gold-text); display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+                        <?= $edit_category ? '✏️' : '📂' ?>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 1.18rem; font-weight: 800; color: var(--ink); margin: 0;">
+                            <?= $edit_category ? 'Edit Category' : 'Create Category' ?>
+                        </h3>
+                        <div style="font-size: 0.78rem; color: var(--muted-dark);">
+                            <?= $edit_category ? 'Update classification rules' : 'Expand marketplace taxonomy' ?>
+                        </div>
+                    </div>
+                </div>
+
                 <form action="<?= BASE_URL ?>/admin/categories.php" method="POST">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="action" value="<?= $edit_category ? 'update' : 'add' ?>">
                     <?php if ($edit_category): ?>
-                        <input type="hidden" name="category_id" value="<?= (int)$edit_category['category_id'] ?>">
+                        <input type="hidden" name="category_id" value="<?= (int)($edit_category['category_id'] ?? 0) ?>">
                     <?php endif; ?>
 
-                    <div class="form-group">
-                        <label for="category_name">Category Name <span style="color: var(--danger-color);">*</span></label>
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label for="category_name" class="form-label" style="font-size: 0.78rem;">
+                            Category Name <span style="color: #EF4444;">*</span>
+                        </label>
                         <input 
                             type="text" 
                             id="category_name" 
                             name="category_name" 
                             class="form-control" 
-                            placeholder="e.g. Data Science"
-                            value="<?= e($edit_category ? $edit_category['category_name'] : ($_POST['category_name'] ?? '')) ?>" 
+                            placeholder="e.g. Artificial Intelligence"
+                            value="<?= e($edit_category ? ($edit_category['category_name'] ?? '') : ($_POST['category_name'] ?? '')) ?>" 
                             required
+                            style="height: 42px;"
                         >
                     </div>
 
-                    <div class="form-group">
-                        <label for="description">Description</label>
+                    <div class="form-group" style="margin-bottom: 22px;">
+                        <label for="description" class="form-label" style="font-size: 0.78rem;">
+                            Description
+                        </label>
                         <textarea 
                             id="description" 
                             name="description" 
-                            rows="3" 
+                            rows="4" 
                             class="form-control" 
                             placeholder="Briefly describe what tasks fit into this category..."
-                        ><?= e($edit_category ? $edit_category['description'] : ($_POST['description'] ?? '')) ?></textarea>
+                        ><?= e($edit_category ? ($edit_category['description'] ?? '') : ($_POST['description'] ?? '')) ?></textarea>
                     </div>
 
-                    <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem;">
-                        <button type="submit" class="btn btn-primary">
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button type="submit" class="ct-pill ct-pill--gold" style="flex: 1; border: none; justify-content: center; height: 42px; cursor: pointer;">
                             <?= $edit_category ? 'Save Changes' : 'Create Category' ?>
                         </button>
                         <?php if ($edit_category): ?>
-                            <a href="<?= BASE_URL ?>/admin/categories.php" class="btn btn-secondary">
+                            <a href="<?= BASE_URL ?>/admin/categories.php" class="ct-pill ct-pill--dark ct-pill--sm" style="height: 42px; display: inline-flex; align-items: center;">
                                 Cancel
                             </a>
                         <?php endif; ?>
                     </div>
                 </form>
             </div>
-        </div>
 
-        <!-- Right Column: Categories List Table -->
-        <div class="card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 class="card-title">All Categories (<?= count($categories) ?>)</h3>
-            </div>
-            <div class="card-body" style="padding: 0;">
-                <div style="overflow-x: auto;">
-                    <table class="table" style="margin-bottom: 0;">
-                        <thead>
-                            <tr>
-                                <th style="width: 50px;">#</th>
-                                <th>Category Name</th>
-                                <th>Description</th>
-                                <th style="text-align: center;">Tasks</th>
-                                <th style="text-align: right;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($categories)): ?>
+            <!-- Right Card: Categories Table -->
+            <div class="ct-card sr">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--line); padding-bottom: 14px;">
+                    <div>
+                        <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--ink); margin: 0;">
+                            Registered Categories (<?= count($categories) ?>)
+                        </h3>
+                        <p style="font-size: 0.8rem; color: var(--muted-dark); margin: 2px 0 0 0;">
+                            Categories for organizing campus tasks
+                        </p>
+                    </div>
+                </div>
+
+                <?php if (empty($categories)): ?>
+                    <div style="text-align: center; padding: 36px 16px; background: #FAF8F4; border-radius: 14px;">
+                        <p style="color: var(--muted-dark); font-size: 0.9rem; margin: 0;">No categories found.</p>
+                    </div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="ct-table">
+                            <thead>
                                 <tr>
-                                    <td colspan="5" style="text-align: center; color: var(--gray-500); padding: 2rem;">
-                                        No categories found. Create one using the form on the left.
-                                    </td>
+                                    <th>ID</th>
+                                    <th>Category Name</th>
+                                    <th>Description</th>
+                                    <th style="text-align: center;">Tasks Listed</th>
+                                    <th style="text-align: right;">Action</th>
                                 </tr>
-                            <?php else: ?>
+                            </thead>
+                            <tbody>
                                 <?php foreach ($categories as $cat): ?>
                                     <tr>
-                                        <td style="color: var(--gray-500);"><?= (int)$cat['category_id'] ?></td>
-                                        <td>
-                                            <strong style="color: var(--gray-900);"><?= e($cat['category_name']) ?></strong>
+                                        <td style="font-family: monospace; color: var(--muted-dark); font-size: 0.85rem;">
+                                            #<?= (int)($cat['category_id'] ?? 0) ?>
                                         </td>
-                                        <td style="color: var(--gray-600); font-size: 0.85rem; max-width: 260px;">
-                                            <?= !empty($cat['description']) ? e($cat['description']) : '<span style="color: var(--gray-400);">No description</span>' ?>
+                                        <td>
+                                            <strong style="color: var(--ink); font-size: 0.92rem;">
+                                                <?= e($cat['category_name'] ?? 'Category') ?>
+                                            </strong>
+                                        </td>
+                                        <td style="color: var(--muted-dark); font-size: 0.84rem; max-width: 260px;">
+                                            <?= !empty($cat['description']) ? e($cat['description']) : '<span style="font-style: italic; opacity: 0.6;">No description</span>' ?>
                                         </td>
                                         <td style="text-align: center;">
-                                            <span class="badge" style="background-color: var(--gray-100); color: var(--gray-700);">
-                                                <?= (int)$cat['task_count'] ?>
+                                            <span class="ct-pill ct-pill--dark ct-pill--sm" style="font-size: 10px; padding: 2px 8px;">
+                                                <?= (int)($cat['task_count'] ?? 0) ?> tasks
                                             </span>
                                         </td>
                                         <td style="text-align: right; white-space: nowrap;">
-                                            <a href="<?= BASE_URL ?>/admin/categories.php?edit_id=<?= (int)$cat['category_id'] ?>" class="btn btn-secondary btn-sm" style="margin-right: 0.25rem;">
-                                                Edit
+                                            <a href="<?= BASE_URL ?>/admin/categories.php?edit_id=<?= (int)($cat['category_id'] ?? 0) ?>" class="ct-pill ct-pill--outline ct-pill--sm" style="font-size: 11px; padding: 4px 10px; color: var(--ink); margin-right: 4px;">
+                                                ✏️ Edit
                                             </a>
-                                            <form action="<?= BASE_URL ?>/admin/categories.php" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete category \'<?= e($cat['category_name']) ?>\'?');">
+                                            <form action="<?= BASE_URL ?>/admin/categories.php" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete category \'<?= e($cat['category_name'] ?? '') ?>\'?');">
+                                                <?= csrf_field() ?>
                                                 <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="category_id" value="<?= (int)$cat['category_id'] ?>">
-                                                <button type="submit" class="btn btn-sm" style="background-color: var(--danger-color); color: #fff;" <?= (int)$cat['task_count'] > 0 ? 'title="Used by active tasks"' : '' ?>>
-                                                    Delete
+                                                <input type="hidden" name="category_id" value="<?= (int)($cat['category_id'] ?? 0) ?>">
+                                                <button type="submit" class="ct-pill ct-pill--danger ct-pill--sm" style="font-size: 11px; padding: 4px 10px; border: none; cursor: pointer;">
+                                                    🗑️ Delete
                                                 </button>
                                             </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 
 <?php
