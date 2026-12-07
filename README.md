@@ -1,6 +1,7 @@
 # CampusTask: A University-Based Student Freelance Task Marketplace
 
 **Course:** CSE 2291 — Database Management System (DBMS)  
+**Group:** Group 12  
 **Team Size:** 2 Members  
 **Team Members:**
 - **Person A:** Shanti Akter Bithi (Student ID: `41240202292`)
@@ -50,9 +51,53 @@ CampusTask is a full-stack peer-to-peer freelance collaboration marketplace buil
 
 > **Note on Payments:** As specified in the course syllabus, the system models realistic budget negotiations (`budget` and `proposed_budget`) without an external online payment gateway.
 
+### Task Lifecycle & Two-Sided Workflow Flow
+
+```text
+[Task Owner posts task] ──► Task: OPEN
+         │
+         ▼
+[Students apply] ─────────► Application: PENDING (Task remains OPEN)
+         │
+         ▼
+[Owner accepts 1 student] ► Selected Application: ACCEPTED | Others: REJECTED | Task: IN_PROGRESS
+         │
+         ▼
+[Accepted student submits]► Deliverable: SUBMITTED (Task stays IN_PROGRESS; premature completion blocked)
+         │
+         ├──► [Owner requests revision] ──► REVISION_REQUESTED ──► [Student resubmits]
+         │
+         ▼
+[Owner approves & completes] ► Deliverable: APPROVED | Task: COMPLETED
+         │
+         ▼
+[Client & Freelancer exchange 1–5 star ratings] ──► Peer Reviews (reviews)
+```
+
 ---
 
-## 2. Team Division & File Ownership
+## 2. Project Directory Structure
+
+```text
+CampusTask/
+├── admin/                  # Admin Command Center, Users, Tasks, Proposals, Categories, Skills, Reviews, Profile
+├── student/                # Student Dashboard, Marketplace, Post/Edit Task, Apply, Applications, Profile, Reviews
+├── includes/               # Shared Navbar (with circular avatar), Footer, Auth/RBAC helpers, Hero SVG art
+├── config/                 # Database auto-setup (database.php / database.example.php) & SafePDO fallback engine
+├── database/               # Core & workflow schemas, seed scripts, dummy data seeder, procedures, queries, triggers
+├── assets/                 # Midnight Navy + Champagne Gold CSS, scroll animations, interactive JS
+├── docs/                   # ER diagram, 1NF/2NF/3NF normalization docs, UI guide, demo script
+├── tests/                  # End-to-end verification test cases checklist
+├── uploads/                # Uploaded profile avatars and task deliverable attachments (git-ignored)
+├── index.php               # Public landing page with live platform stats and featured tasks
+├── login.php               # Session-based login with bcrypt verification
+├── register.php            # Student account registration
+└── logout.php              # Session termination
+```
+
+---
+
+## 3. Team Division & File Ownership
 
 | Component / Responsibility | Person A — Shanti Akter Bithi (`41240202292`) | Person B — Joynob Akter Yesmin (`41240202291`) |
 |---|---|---|
@@ -66,7 +111,7 @@ CampusTask is a full-stack peer-to-peer freelance collaboration marketplace buil
 
 ---
 
-## 3. Demo Credentials (from Database Seed Data)
+## 4. Demo Credentials (from Database Seed Data)
 
 | Role | University Email | Password | Capabilities |
 |---|---|---|---|
@@ -78,7 +123,7 @@ CampusTask is a full-stack peer-to-peer freelance collaboration marketplace buil
 
 ---
 
-## 4. Local Installation & Setup Guide
+## 5. Local Installation & Setup Guide
 
 ### Prerequisites
 - **XAMPP** with Apache and MySQL / MariaDB (PHP 8.0 or higher).
@@ -129,9 +174,9 @@ http://localhost/CampusTask/
 
 ---
 
-## 5. DBMS Academic Requirements Coverage
+## 6. DBMS Academic Requirements Coverage
 
-### 5.1 Eleven Relational Tables
+### 6.1 Eleven Relational Tables
 1. `users`: System authentication, student/admin roles, `ACTIVE`/`DEACTIVATED` statuses.
 2. `profiles`: One-to-One extension with `users` (university name, academic level, academic year, student ID, department, bio, profile image).
 3. `categories`: Classification of campus tasks.
@@ -144,19 +189,24 @@ http://localhost/CampusTask/
 10. `task_submissions`: Deliverable records (`submission_notes`, `attachment_file`, `external_link`, `status`: `SUBMITTED`, `APPROVED`, `REVISION_REQUESTED`).
 11. `reviews`: Bilateral peer ratings (1–5) and comments for completed tasks.
 
-### 5.2 Stored Procedures & Functions
+### 6.2 Stored Procedures & Functions
 - **`GetStudentTasks(IN p_user_id INT)`:** Returns all tasks posted by a student with categories, budget, status, and application counts.
 - **`GetAverageTaskBudget()`:** Stored function calculating average budget across non-cancelled tasks.
 - **`GetTaskStatistics(IN p_task_id INT)`:** Returns breakdown of applications (Pending, Accepted, Rejected, Withdrawn) for a specific task.
 
-### 5.3 Database Triggers
+### 6.3 Database Triggers
 - **`before_task_update`:** Enforces non-negative budgets (`SIGNAL SQLSTATE '45000'`) and automatically refreshes `updated_at`.
 - **`before_review_insert`:** Ensures ratings are strictly between 1 and 5 and rejects reviews for non-completed tasks.
 - **`before_application_insert`:** Blocks self-applications and non-open tasks at the database level.
 
+### 6.4 SQL Queries, Normalization & Testing Documentation
+- **SQL Queries (`database/a_queries.sql`, `database/b_queries.sql`):** Multi-table `JOIN`s, `GROUP BY` aggregations, `EXISTS` subqueries, and leaderboard/analytics queries.
+- **Database Design & Normalization:** [ER Diagram](docs/er-diagram.md), [1NF & 2NF Analysis](docs/normalization_1nf_2nf.md), and [3NF Analysis](docs/normalization_3nf.md).
+- **UI & Verification Docs:** [UI Design Guide](docs/ui-guide.md), [Demo Script](docs/demo-script.md), and [Test Cases Checklist](tests/test-cases.md).
+
 ---
 
-## 6. Security & Data Integrity Highlights
+## 7. Security & Data Integrity Highlights
 
 - **SQL Injection Prevention:** 100% prepared statements via PDO with associative fetching and whitelisted dynamic `ORDER BY` sorting.
 - **Cross-Site Scripting (XSS):** Output escaped using `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` via the global `e()` helper.
