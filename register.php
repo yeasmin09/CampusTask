@@ -1,12 +1,12 @@
 <?php
 /**
- * CampusTask - Student Registration
+ * CampusTask - Student Registration & Onboarding
  * 
- * Course: CSE 2291 - Database Management System (DBMS)
- * Role: Authentication & User Onboarding (Person A - Feature A1)
+ * Midnight Navy + Champagne Gold Theme
+ * Centered white card on dark canvas with gold focus ring & motion
  */
 
-$page_title = 'Register';
+$page_title = 'Join CampusTask';
 
 // Load configuration and database connection
 $config_path = __DIR__ . '/config/database.php';
@@ -30,7 +30,7 @@ $full_name = '';
 $email = '';
 
 // Process registration form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $full_name = trim($_POST['full_name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -65,20 +65,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Database connection error. Please ensure MySQL is running in XAMPP.';
         } else {
             try {
-                // Check if email is already registered
                 $check_stmt = $pdo->prepare('SELECT user_id FROM users WHERE email = :email LIMIT 1');
                 $check_stmt->execute([':email' => $email]);
                 if ($check_stmt->fetch()) {
-                    $errors[] = 'This email address is already registered. Please log in instead.';
+                    $errors[] = 'This university email address is already registered. Please sign in instead.';
                 } else {
-                    // Hash the password securely using bcrypt
-                    $password_hash = password_hash($password, PASSWORD_DEFAULT);
+                    $password_hash = password_hash($password, PASSWORD_BCRYPT);
 
-                    // Public registration form strictly assigns role 'STUDENT'
-                    $insert_stmt = $pdo->prepare(
-                        'INSERT INTO users (full_name, email, password_hash, role, account_status, created_at)
-                         VALUES (:full_name, :email, :password_hash, :role, :account_status, NOW())'
-                    );
+                    $insert_stmt = $pdo->prepare('
+                        INSERT INTO users (full_name, email, password_hash, role, account_status, created_at)
+                        VALUES (:full_name, :email, :password_hash, :role, :account_status, NOW())
+                    ');
 
                     $insert_stmt->execute([
                         ':full_name'      => $full_name,
@@ -90,10 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $new_user_id = (int)$pdo->lastInsertId();
 
-                    // Regenerate session ID to prevent session fixation attacks
                     session_regenerate_id(true);
 
-                    // Log the user in directly as specified in the shared interface
                     $_SESSION['user_id'] = $new_user_id;
                     $_SESSION['full_name'] = $full_name;
                     $_SESSION['role'] = 'STUDENT';
@@ -105,146 +100,124 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($e->getCode() === '23000') {
                     $errors[] = 'This email address is already registered.';
                 } else {
-                    $errors[] = 'A database error occurred during registration. Please try again.';
+                    $errors[] = 'A database error occurred during registration: ' . $e->getMessage();
                 }
             }
         }
     }
 }
 
-// Include shared header layout
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<style>
-/* Corporate Palette Integration */
-:root {
-    --primary: #367C89 !important;
-    --primary-color: #367C89 !important;
-    --primary-hover: #2b646e !important;
-    --primary-light: rgba(54, 124, 137, 0.12) !important;
-    --gray-900: #102F46 !important;
-    --gray-800: #163D57 !important;
-    --gray-600: #7597A8 !important;
-}
-.btn-primary, .btn-primary-sm {
-    background-color: #367C89 !important;
-    border-color: #367C89 !important;
-    color: #FFFFFF !important;
-    border-radius: 6px !important;
-    font-weight: 600 !important;
-}
-.btn-primary:hover, .btn-primary-sm:hover {
-    background-color: #2b646e !important;
-    border-color: #2b646e !important;
-}
-.card {
-    border: 1px solid rgba(117, 151, 168, 0.22) !important;
-    border-radius: 14px !important;
-    box-shadow: 0 10px 30px rgba(16, 47, 70, 0.08) !important;
-}
-</style>
-
-<div style="max-width: 520px; margin: 2rem auto;">
-    <div class="card">
-        <div class="card-header">
-            <h2 class="card-title">Create a Student Account</h2>
-            <p style="color: var(--gray-600); font-size: 0.9rem; margin-top: 0.25rem;">
-                Join the CampusTask marketplace to find tasks or offer your skills.
+<div style="max-width: 500px; margin: 30px auto; padding: 0 16px;">
+    <!-- Centered White Card on Dark Canvas -->
+    <div class="ct-card sr revealed" style="border-radius: var(--r-card); padding: 40px 36px; box-shadow: var(--shadow-card);">
+        
+        <!-- Header / Greeting -->
+        <div style="text-align: center; margin-bottom: 26px;">
+            <div class="ct-tag" style="margin-bottom: 12px;">✦ JOIN FREE</div>
+            <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--ink); margin-bottom: 8px;">
+                Create Account
+            </h1>
+            <p style="font-size: 0.92rem; color: var(--muted-dark); margin: 0;">
+                Join university student freelancers on campus.
             </p>
         </div>
-        <div class="card-body">
-            <?php if (!empty($errors)): ?>
-                <div class="flash-alert flash-error" style="margin-bottom: 1rem;">
-                    <ul style="margin-left: 1.25rem; margin-bottom: 0;">
-                        <?php foreach ($errors as $error): ?>
-                            <li><?= e($error) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endif; ?>
 
-            <form action="<?= BASE_URL ?>/register.php" method="POST" novalidate>
-                <div class="form-group">
-                    <label for="full_name">Full Name <span style="color: var(--danger-color);">*</span></label>
-                    <input 
-                        type="text" 
-                        id="full_name" 
-                        name="full_name" 
-                        class="form-control" 
-                        placeholder="e.g. Tanvir Hassan"
-                        value="<?= e($full_name) ?>" 
-                        required 
-                        autocomplete="name"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="email">University Email <span style="color: var(--danger-color);">*</span></label>
-                    <input 
-                        type="email" 
-                        id="email" 
-                        name="email" 
-                        class="form-control" 
-                        placeholder="e.g. tanvir@student.test"
-                        value="<?= e($email) ?>" 
-                        required 
-                        autocomplete="email"
-                    >
-                    <small style="color: var(--gray-500); font-size: 0.8rem;">
-                        Must be a unique valid university email address.
-                    </small>
-                </div>
-
-                <div class="form-group">
-                    <label for="password">Password <span style="color: var(--danger-color);">*</span></label>
-                    <input 
-                        type="password" 
-                        id="password" 
-                        name="password" 
-                        class="form-control" 
-                        placeholder="At least 6 characters"
-                        required 
-                        autocomplete="new-password"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="password_confirm">Confirm Password <span style="color: var(--danger-color);">*</span></label>
-                    <input 
-                        type="password" 
-                        id="password_confirm" 
-                        name="password_confirm" 
-                        class="form-control" 
-                        placeholder="Re-enter your password"
-                        required 
-                        autocomplete="new-password"
-                    >
-                    <div style="margin-top: 0.5rem;">
-                        <label style="font-size: 0.85rem; font-weight: normal; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;">
-                            <input type="checkbox" id="togglePassword"> Show passwords
-                        </label>
-                    </div>
-                </div>
-
-                <div class="flash-alert flash-info" style="font-size: 0.85rem; margin-top: 0.5rem; margin-bottom: 1rem;">
-                    <strong>Note:</strong> All new registrations automatically receive a <strong>STUDENT</strong> role with full access to post tasks, apply to freelance tasks, and manage profiles.
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 0.5rem;">
-                    Create Account
-                </button>
-            </form>
-
-            <div style="text-align: center; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--gray-200); font-size: 0.9rem;">
-                Already have an account? <a href="<?= BASE_URL ?>/login.php">Log in here</a>
+        <!-- Error Alert with One-Time Shake Animation -->
+        <?php if (!empty($errors)): ?>
+            <div class="flash-alert flash-error" style="animation: shakeError 0.45s ease; margin-bottom: 20px;">
+                <ul style="margin: 0; padding-left: 18px; font-size: 0.9rem;">
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
+        <?php endif; ?>
+
+        <!-- Registration Form -->
+        <form action="<?= BASE_URL ?>/register.php" method="POST" novalidate>
+            <!-- Full Name -->
+            <div class="form-group">
+                <label for="full_name" class="form-label">Full Name <span style="color: #EF4444;">*</span></label>
+                <input 
+                    type="text" 
+                    id="full_name" 
+                    name="full_name" 
+                    class="form-control" 
+                    placeholder="e.g. Tanvir Hassan"
+                    value="<?= e($full_name) ?>" 
+                    required 
+                    autocomplete="name"
+                >
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email" class="form-label">University Email <span style="color: #EF4444;">*</span></label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    class="form-control" 
+                    placeholder="e.g. tanvir@student.test"
+                    value="<?= e($email) ?>" 
+                    required 
+                    autocomplete="email"
+                >
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password" class="form-label">Password (Min. 6 chars) <span style="color: #EF4444;">*</span></label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    class="form-control" 
+                    placeholder="Create a strong password"
+                    required 
+                    autocomplete="new-password"
+                >
+            </div>
+
+            <!-- Password Confirmation -->
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label for="password_confirm" class="form-label">Confirm Password <span style="color: #EF4444;">*</span></label>
+                <input 
+                    type="password" 
+                    id="password_confirm" 
+                    name="password_confirm" 
+                    class="form-control" 
+                    placeholder="Re-enter your password"
+                    required 
+                    autocomplete="new-password"
+                >
+                <div style="margin-top: 8px;">
+                    <label style="font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--muted-dark);">
+                        <input type="checkbox" id="togglePassword"> Show passwords
+                    </label>
+                </div>
+            </div>
+
+            <!-- Gold Pill Submit Button -->
+            <button type="submit" class="ct-pill ct-pill--gold ct-pill--lg" style="width: 100%; border: none;">
+                Create Free Account &rarr;
+            </button>
+        </form>
+
+        <!-- Footer / Sign In Link -->
+        <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--muted-dark); text-align: center;">
+            Already have an account? 
+            <a href="<?= BASE_URL ?>/login.php" style="font-weight: 700; color: #8A6420; margin-left: 4px;">
+                Sign In &rarr;
+            </a>
         </div>
     </div>
 </div>
 
 <script>
-    // Simple vanilla JS toggle for password visibility
     const togglePassword = document.getElementById('togglePassword');
     const passwordInput = document.getElementById('password');
     const passwordConfirmInput = document.getElementById('password_confirm');
@@ -259,6 +232,5 @@ require_once __DIR__ . '/includes/header.php';
 </script>
 
 <?php
-// Include shared footer layout
 require_once __DIR__ . '/includes/footer.php';
 ?>

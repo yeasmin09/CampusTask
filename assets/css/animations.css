@@ -1,0 +1,378 @@
+/**
+ * CampusTask — Animation & Motion Stylesheet
+ * High-impact, GPU-friendly (transform + opacity), var(--ease) easing.
+ */
+
+/* ============================================================
+   1. KEYFRAMES
+   ============================================================ */
+
+/* Fade Up (Hero & general reveal) */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Masked Headline Reveal */
+@keyframes slideUpMask {
+  from {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Hero Art Floats (Varied durations & subtle rotations) */
+@keyframes float1 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(1.5deg); }
+}
+
+@keyframes float2 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(12px) rotate(-2deg); }
+}
+
+@keyframes float3 {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.02); }
+}
+
+@keyframes float4 {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-10px) translateX(6px); }
+}
+
+@keyframes float5 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(10px) rotate(2.5deg); }
+}
+
+/* Sphere Breathe */
+@keyframes sphereBreathe {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5)); }
+  50% { transform: scale(1.035); filter: drop-shadow(0 28px 50px rgba(38,47,120,0.6)); }
+}
+
+/* Slow Blob Spin / Drift */
+@keyframes slowDrift {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(3deg) scale(1.02); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Pulse Dot (Status: IN_PROGRESS) */
+@keyframes pulseDot {
+  0% { transform: scale(0.95); opacity: 0.7; box-shadow: 0 0 0 0 rgba(212,169,79,0.7); }
+  70% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 0 6px rgba(212,169,79,0); }
+  100% { transform: scale(0.95); opacity: 0.7; box-shadow: 0 0 0 0 rgba(212,169,79,0); }
+}
+
+/* Shimmer Light Sweep for Gold Pills */
+@keyframes goldShimmer {
+  0% { left: -100%; opacity: 0; }
+  40% { opacity: 0.4; }
+  100% { left: 160%; opacity: 0; }
+}
+
+/* Form Validation Error Shake */
+@keyframes shakeError {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+/* Toast Slide In with Spring */
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(110%) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-8px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Toast Slide Out */
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(120%) scale(0.9);
+  }
+}
+
+/* Toast Auto-dismiss Progress Bar */
+@keyframes toastProgress {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+/* Ripple Click Effect */
+@keyframes rippleEffect {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* Spinner for button loading state */
+@keyframes spinSlow {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   2. ANIMATION UTILITIES & CLASSES
+   ============================================================ */
+
+/* Hero Load Stagger Classes */
+.anim-fade-up {
+  opacity: 0;
+  animation: fadeUp 0.7s var(--ease) forwards;
+}
+
+.anim-delay-1 { animation-delay: 0.08s; }
+.anim-delay-2 { animation-delay: 0.17s; }
+.anim-delay-3 { animation-delay: 0.26s; }
+.anim-delay-4 { animation-delay: 0.35s; }
+.anim-delay-5 { animation-delay: 0.44s; }
+
+/* Masked text wrapper */
+.anim-mask-wrap {
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.anim-mask-wrap > * {
+  display: inline-block;
+  animation: slideUpMask 0.8s var(--ease) forwards;
+}
+
+/* Float Utilities for Hero Art */
+.float-1 { animation: float1 7s ease-in-out infinite; }
+.float-2 { animation: float2 8.5s ease-in-out infinite; }
+.float-3 { animation: float3 6.2s ease-in-out infinite; }
+.float-4 { animation: float4 9s ease-in-out infinite; }
+.float-5 { animation: float5 7.8s ease-in-out infinite; }
+.breathe { animation: sphereBreathe 8s ease-in-out infinite; }
+.slow-drift { animation: slowDrift 14s ease-in-out infinite; }
+
+/* Scroll Reveal Initial & Triggered States */
+.sr {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s var(--ease), transform 0.65s var(--ease);
+  will-change: opacity, transform;
+}
+
+.sr.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Grid child stagger auto-delay via nth-child (up to 12) */
+.sr-stagger > *:nth-child(1) { transition-delay: 0.04s; }
+.sr-stagger > *:nth-child(2) { transition-delay: 0.12s; }
+.sr-stagger > *:nth-child(3) { transition-delay: 0.20s; }
+.sr-stagger > *:nth-child(4) { transition-delay: 0.28s; }
+.sr-stagger > *:nth-child(5) { transition-delay: 0.36s; }
+.sr-stagger > *:nth-child(6) { transition-delay: 0.44s; }
+.sr-stagger > *:nth-child(7) { transition-delay: 0.52s; }
+.sr-stagger > *:nth-child(8) { transition-delay: 0.60s; }
+
+/* Shimmer Effect on Pill Buttons */
+.ct-pill--gold, .btn-primary, .btn-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.ct-pill--gold::after, .btn-primary::after, .btn-gold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.ct-pill--gold:hover::after, .btn-primary:hover::after, .btn-gold:hover::after {
+  animation: goldShimmer 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Form Shake Error */
+.form-control.is-invalid, .form-group.has-error input {
+  animation: shakeError 0.45s ease;
+}
+
+/* Page Transition States */
+body {
+  opacity: 1;
+  transition: opacity 0.22s ease-in-out;
+}
+
+body.page-leaving {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.page-entering {
+  animation: fadeUp 0.35s var(--ease) forwards;
+}
+
+/* Button Ripple Container & Effect */
+.btn, .ct-pill, .btn-circle-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(0);
+  animation: rippleEffect 0.6s linear;
+  pointer-events: none;
+}
+
+/* Button Loading State */
+.btn-loading {
+  color: transparent !important;
+  pointer-events: none;
+  position: relative;
+}
+
+.btn-loading::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: calc(50% - 9px);
+  left: calc(50% - 9px);
+  border: 2px solid rgba(0,0,0,0.25);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spinSlow 0.6s linear infinite;
+}
+
+/* Toast Notification Styles */
+.toast-container {
+  position: fixed;
+  top: 88px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  width: calc(100vw - 48px);
+  pointer-events: none;
+}
+
+.ct-toast {
+  pointer-events: auto;
+  position: relative;
+  background: #192438;
+  color: var(--white);
+  border: 1px solid rgba(230, 194, 122, 0.4);
+  border-radius: 16px;
+  padding: 16px 44px 16px 20px;
+  box-shadow: 0 16px 36px rgba(0,0,0,0.55);
+  animation: toastSlideIn 0.45s var(--ease) forwards;
+  overflow: hidden;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ct-toast--success {
+  border-left: 5px solid #10B981;
+}
+
+.ct-toast--error {
+  border-left: 5px solid #EF4444;
+}
+
+.ct-toast--info {
+  border-left: 5px solid var(--gold);
+}
+
+.ct-toast.dismissing {
+  animation: toastSlideOut 0.35s ease forwards;
+}
+
+.ct-toast-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 4px;
+  transition: color 0.15s;
+}
+
+.ct-toast-close:hover {
+  color: var(--white);
+}
+
+.ct-toast-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--gold);
+  width: 100%;
+  animation: toastProgress 4s linear forwards;
+}
+
+/* ============================================================
+   3. ACCESSIBILITY — PREFERS-REDUCED-MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sr {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  body.page-leaving {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
