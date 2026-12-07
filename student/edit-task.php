@@ -2,15 +2,11 @@
 /**
  * CampusTask - Edit & Delete Own Task (Update & Delete)
  * 
- * Course: CSE 2291 - Database Management System (DBMS)
- * Role: Task Management (Person A - Feature A4)
- * Rules:
- *  - Only the task owner (poster_id) can edit or delete
- *  - Only tasks with status 'OPEN' can be modified
- *  - Re-syncs Many-to-Many task_skills in a transaction
+ * 2026 Creative UI/UX Direction (FINAL DESIGN LOCK):
+ * Palette: Cobalt Blue (#233F9B), Fresh Teal (#17A99A), Creative Tangerine (#FF925C)
  */
 
-$page_title = 'Edit Task';
+$page_title = 'Edit Task Brief';
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -47,8 +43,8 @@ if ($task['status'] !== 'OPEN') {
 }
 
 // 2. Fetch categories and skills
-$categories = $pdo->query('SELECT category_id, category_name FROM categories ORDER BY category_name ASC')->fetchAll();
-$all_skills = $pdo->query('SELECT skill_id, skill_name FROM skills ORDER BY skill_name ASC')->fetchAll();
+$categories = $pdo->query('SELECT category_id, category_name FROM categories ORDER BY category_id ASC')->fetchAll();
+$all_skills = $pdo->query('SELECT skill_id, skill_name FROM skills ORDER BY skill_id ASC')->fetchAll();
 
 // Fetch currently associated skills for this task
 $current_skills_stmt = $pdo->prepare('SELECT skill_id FROM task_skills WHERE task_id = :task_id');
@@ -64,7 +60,7 @@ $description = $task['description'];
 $selected_skills = $existing_skill_ids;
 
 // 3. Process POST Actions (Update or Delete)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $action = $_POST['action'] ?? 'update';
 
     // ACTION: DELETE
@@ -72,7 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
 
-            // Deleting the task will cascade delete task_skills and applications via foreign key constraints
             $delete_stmt = $pdo->prepare('DELETE FROM tasks WHERE task_id = :id AND poster_id = :poster_id AND status = "OPEN"');
             $delete_stmt->execute([
                 ':id'        => $task_id,
@@ -80,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             $pdo->commit();
-            set_flash('success', 'Task deleted successfully.');
+            set_flash('success', 'Task brief deleted successfully.');
             redirect('student/dashboard.php');
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) {
@@ -138,7 +133,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $pdo->beginTransaction();
 
-                // 1. Update task core record
                 $update_task_stmt = $pdo->prepare('
                     UPDATE tasks 
                     SET title = :title, 
@@ -160,7 +154,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':poster_id'   => $current_user_id
                 ]);
 
-                // 2. Re-sync skills in Many-to-Many junction table
                 $delete_skills_stmt = $pdo->prepare('DELETE FROM task_skills WHERE task_id = :task_id');
                 $delete_skills_stmt->execute([':task_id' => $task_id]);
 
@@ -178,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $pdo->commit();
 
-                set_flash('success', 'Task updated successfully!');
+                set_flash('success', 'Task brief updated successfully!');
                 redirect('student/task-details.php?id=' . $task_id);
 
             } catch (PDOException $e) {
@@ -194,28 +187,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<div style="max-width: 800px; margin: 2rem auto;">
-    <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+<div style="max-width: 880px; margin: 1.5rem auto 3.5rem auto;">
+    <div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h1 style="font-size: 1.75rem; font-weight: 700; color: var(--gray-900); margin-bottom: 0.25rem;">
-                Edit Task
+            <div class="scene-subtitle-pill" style="margin-bottom: 0.5rem;">
+                <span>✦</span> Modify Project Brief
+            </div>
+            <h1 style="font-size: 2.25rem; margin-bottom: 0.35rem;">
+                Edit Task Brief #<?= $task_id ?>
             </h1>
-            <p style="color: var(--gray-600); font-size: 0.95rem;">
-                Update task specifications, budget, deadline, or required skills.
+            <p style="color: var(--text-secondary); font-size: 1rem; margin: 0;">
+                Update requirements, allocated budget, or delivery timeline.
             </p>
         </div>
-        <div style="display: flex; gap: 0.5rem;">
-            <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= $task_id ?>" class="btn btn-secondary">
-                View Task
+        <div style="display: flex; gap: 0.65rem;">
+            <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= $task_id ?>" class="btn btn-ghost btn-sm">
+                View Brief
             </a>
-            <a href="<?= BASE_URL ?>/student/dashboard.php" class="btn btn-secondary">
+            <a href="<?= BASE_URL ?>/student/dashboard.php" class="btn btn-ghost btn-sm">
                 Dashboard
             </a>
         </div>
     </div>
 
     <?php if (!empty($errors)): ?>
-        <div class="flash-alert flash-error" style="margin-bottom: 1.5rem;">
+        <div class="flash-alert flash-error" style="margin-bottom: 1.75rem;">
             <ul style="margin-left: 1.25rem; margin-bottom: 0;">
                 <?php foreach ($errors as $error): ?>
                     <li><?= e($error) ?></li>
@@ -224,119 +220,115 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 
-    <div class="card">
-        <div class="card-body">
-            <form action="<?= BASE_URL ?>/student/edit-task.php?id=<?= $task_id ?>" method="POST" novalidate>
-                <input type="hidden" name="action" value="update">
-                <input type="hidden" name="task_id" value="<?= $task_id ?>">
+    <div class="card-creative card-creative-highlight" style="padding: 2.5rem;">
+        <form action="<?= BASE_URL ?>/student/edit-task.php?id=<?= $task_id ?>" method="POST" novalidate>
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="task_id" value="<?= $task_id ?>">
 
-                <div class="form-group">
-                    <label for="title">Task Title <span style="color: var(--danger-color);">*</span></label>
-                    <input 
-                        type="text" 
-                        id="title" 
-                        name="title" 
-                        class="form-control" 
-                        value="<?= e($title) ?>" 
-                        required
-                    >
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
-                    <div class="form-group">
-                        <label for="category_id">Category <span style="color: var(--danger-color);">*</span></label>
-                        <select id="category_id" name="category_id" class="form-control" required>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= (int)$cat['category_id'] ?>" <?= (int)$category_id === (int)$cat['category_id'] ? 'selected' : '' ?>>
-                                    <?= e($cat['category_name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="budget">Budget (৳ / USD) <span style="color: var(--danger-color);">*</span></label>
-                        <input 
-                            type="number" 
-                            id="budget" 
-                            name="budget" 
-                            class="form-control" 
-                            step="0.01" 
-                            min="0" 
-                            value="<?= e((string)$budget_raw) ?>" 
-                            required
-                        >
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="deadline">Target Deadline <span style="color: var(--danger-color);">*</span></label>
-                    <input 
-                        type="date" 
-                        id="deadline" 
-                        name="deadline" 
-                        class="form-control" 
-                        value="<?= e($deadline) ?>" 
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="description">Detailed Description <span style="color: var(--danger-color);">*</span></label>
-                    <textarea 
-                        id="description" 
-                        name="description" 
-                        rows="5" 
-                        class="form-control" 
-                        required
-                    ><?= e($description) ?></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 0.5rem;">
-                        Required Skills (Many-to-Many Re-sync)
-                    </label>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem; background-color: var(--gray-50); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--gray-200);">
-                        <?php foreach ($all_skills as $skill): ?>
-                            <label style="font-size: 0.9rem; font-weight: normal; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <input 
-                                    type="checkbox" 
-                                    name="skills[]" 
-                                    value="<?= (int)$skill['skill_id'] ?>"
-                                    <?= in_array((int)$skill['skill_id'], $selected_skills, false) ? 'checked' : '' ?>
-                                >
-                                <?= e($skill['skill_name']) ?>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <div style="margin-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
-                    <div style="display: flex; gap: 0.75rem;">
-                        <button type="submit" class="btn btn-primary">
-                            Save Changes
-                        </button>
-                        <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= $task_id ?>" class="btn btn-secondary">
-                            Cancel
-                        </a>
-                    </div>
-                </div>
-            </form>
-
-            <!-- Separate Delete Task Form for Security (POST only, owner only) -->
-            <div style="margin-top: 1.5rem; padding: 1rem; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-                <div>
-                    <strong style="color: #991b1b; display: block;">Danger Zone: Delete Task</strong>
-                    <span style="color: #b91c1c; font-size: 0.85rem;">Permanently remove this task and its applicant records. This action cannot be undone.</span>
-                </div>
-                <form action="<?= BASE_URL ?>/student/edit-task.php?id=<?= $task_id ?>" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this task? This action cannot be undone.');">
-                    <input type="hidden" name="action" value="delete">
-                    <input type="hidden" name="task_id" value="<?= $task_id ?>">
-                    <button type="submit" class="btn" style="background-color: var(--danger-color); color: #fff;">
-                        Delete Task
-                    </button>
-                </form>
+            <div class="form-group">
+                <label for="title" class="form-label">Brief Title <span style="color: #EF4444;">*</span></label>
+                <input 
+                    type="text" 
+                    id="title" 
+                    name="title" 
+                    class="form-control" 
+                    value="<?= e($title) ?>" 
+                    required
+                >
             </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div class="form-group">
+                    <label for="category_id" class="form-label">Category <span style="color: #EF4444;">*</span></label>
+                    <select id="category_id" name="category_id" class="form-control" required>
+                        <?php foreach ($categories as $cat): ?>
+                            <option value="<?= (int)$cat['category_id'] ?>" <?= (int)$category_id === (int)$cat['category_id'] ? 'selected' : '' ?>>
+                                <?= e($cat['category_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="budget" class="form-label">Budget (৳) <span style="color: #EF4444;">*</span></label>
+                    <input 
+                        type="number" 
+                        id="budget" 
+                        name="budget" 
+                        class="form-control" 
+                        step="1" 
+                        min="0" 
+                        value="<?= e((string)$budget_raw) ?>" 
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="deadline" class="form-label">Target Deadline <span style="color: #EF4444;">*</span></label>
+                <input 
+                    type="date" 
+                    id="deadline" 
+                    name="deadline" 
+                    class="form-control" 
+                    value="<?= e($deadline) ?>" 
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description" class="form-label">Detailed Brief Description <span style="color: #EF4444;">*</span></label>
+                <textarea 
+                    id="description" 
+                    name="description" 
+                    rows="6" 
+                    class="form-control" 
+                    required
+                ><?= e($description) ?></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    Required Competencies
+                </label>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.65rem; background: var(--surface-subtle); padding: 1.25rem; border-radius: var(--radius-md); border: 1.5px solid var(--border-color);">
+                    <?php foreach ($all_skills as $skill): ?>
+                        <label style="font-size: 0.9rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; color: var(--text-primary);">
+                            <input 
+                                type="checkbox" 
+                                name="skills[]" 
+                                value="<?= (int)$skill['skill_id'] ?>"
+                                <?= in_array((int)$skill['skill_id'], $selected_skills, false) ? 'checked' : '' ?>
+                            >
+                            <?= e($skill['skill_name']) ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem; display: flex; gap: 1rem; align-items: center;">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    Save Changes &rarr;
+                </button>
+                <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= $task_id ?>" class="btn btn-ghost btn-lg">
+                    Cancel
+                </a>
+            </div>
+        </form>
+
+        <!-- Danger Zone Delete -->
+        <div style="margin-top: 2.5rem; padding: 1.5rem; background: rgba(239, 68, 68, 0.08); border: 1.5px solid rgba(239, 68, 68, 0.25); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <strong style="color: #DC2626; display: block; font-size: 1rem;">Delete Project Brief</strong>
+                <span style="color: var(--text-secondary); font-size: 0.88rem;">Permanently remove this listing and all submitted proposals.</span>
+            </div>
+            <form action="<?= BASE_URL ?>/student/edit-task.php?id=<?= $task_id ?>" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this task? This action cannot be undone.');">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="task_id" value="<?= $task_id ?>">
+                <button type="submit" class="btn" style="background: #DC2626; color: #FFFFFF;">
+                    Delete Brief
+                </button>
+            </form>
         </div>
     </div>
 </div>

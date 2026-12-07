@@ -1,12 +1,12 @@
 <?php
 /**
- * CampusTask - Task Reviews and Ratings
+ * CampusTask - Peer Reviews & Reputation Ratings
  * 
- * Course: CSE 2291 - Database Management System (DBMS)
- * Role: Reviews & Reputation (Person B)
+ * Midnight Navy + Champagne Gold Theme
+ * White cards, gold star ratings, avatar initials & verified peer feedback
  */
 
-$page_title = 'Task Reviews';
+$page_title = 'Peer Review & Reputation';
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -39,7 +39,6 @@ if (!$task) {
     redirect('student/dashboard.php');
 }
 
-// Rule: Reviews are allowed ONLY for COMPLETED tasks
 if ($task['status'] !== 'COMPLETED') {
     set_flash('error', 'Reviews can only be submitted for COMPLETED tasks (Current Status: ' . $task['status'] . ').');
     redirect('student/dashboard.php');
@@ -76,16 +75,16 @@ if (!$is_poster && !$is_freelancer) {
 if ($is_poster) {
     $reviewer_id = $poster_id;
     $reviewee_id = $freelancer_id;
-    $reviewee_name = $accepted_applicant['freelancer_name'];
+    $reviewee_name = $accepted_applicant['freelancer_name'] ?? $accepted_applicant['full_name'] ?? 'Freelancer';
     $reviewee_role_label = 'Freelancer';
 } else {
     $reviewer_id = $freelancer_id;
     $reviewee_id = $poster_id;
-    $reviewee_name = $task['poster_name'];
-    $reviewee_role_label = 'Task Poster';
+    $reviewee_name = $task['poster_name'] ?? 'Task Client';
+    $reviewee_role_label = 'Task Client';
 }
 
-// 4. Check if current user has already submitted a review for this task
+// 4. Check if current user has already submitted a review
 $existing_review_stmt = $pdo->prepare('
     SELECT review_id, rating, comment, created_at
     FROM reviews
@@ -98,8 +97,8 @@ $existing_review_stmt->execute([
 ]);
 $my_review = $existing_review_stmt->fetch();
 
-// 5. Handle New Review Submission (POST Request)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+// 5. Handle New Review Submission (POST)
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($my_review) {
         set_flash('error', 'You have already submitted a review for this task.');
         redirect('student/reviews.php?task_id=' . $task_id);
@@ -110,14 +109,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $errors = [];
 
-    // Validation: Rating must be 1 to 5
     if ($rating < 1 || $rating > 5) {
         $errors[] = 'Please select a valid rating between 1 and 5 stars.';
     }
 
-    // Validation: Comment required
     if ($comment === '') {
-        $errors[] = 'Please provide a feedback comment.';
+        $errors[] = 'Please provide constructive feedback.';
     } elseif (strlen($comment) < 5) {
         $errors[] = 'Comment is too short. Please provide at least 5 characters.';
     }
@@ -136,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':comment'     => $comment
             ]);
 
-            set_flash('success', 'Your review has been submitted successfully!');
+            set_flash('success', 'Your verified peer review has been recorded!');
             redirect('student/reviews.php?task_id=' . $task_id);
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {
@@ -158,7 +155,7 @@ $all_task_reviews_stmt = $pdo->prepare('
     JOIN users reviewer ON r.reviewer_id = reviewer.user_id
     JOIN users reviewee ON r.reviewee_id = reviewee.user_id
     WHERE r.task_id = :task_id
-    ORDER BY r.created_at ASC
+    ORDER BY r.review_id ASC
 ');
 $all_task_reviews_stmt->execute([':task_id' => $task_id]);
 $task_reviews = $all_task_reviews_stmt->fetchAll();
@@ -171,68 +168,92 @@ $avg_stmt = $pdo->prepare('
 ');
 $avg_stmt->execute([':reviewee_id' => $reviewee_id]);
 $reviewee_stats = $avg_stmt->fetch();
-$avg_rating = $reviewee_stats['avg_rating'] ? round((float)$reviewee_stats['avg_rating'], 1) : null;
+$avg_rating = !empty($reviewee_stats['avg_rating']) ? round((float)$reviewee_stats['avg_rating'], 1) : null;
 $total_reviews = (int)($reviewee_stats['total_count'] ?? 0);
+
+// Helper for Initials
+function get_initials($name) {
+    $words = explode(' ', trim($name));
+    $initials = '';
+    foreach (array_slice($words, 0, 2) as $w) {
+        $initials .= strtoupper(mb_substr($w, 0, 1));
+    }
+    return $initials ?: 'CT';
+}
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<!-- Task Information Card -->
-<div class="card" style="margin-bottom: 1.5rem;">
-    <div class="card-header">
-        <div>
-            <span style="font-size: 0.85rem; color: var(--gray-500); text-transform: uppercase; font-weight: 600;">Completed Task Review</span>
-            <h2 class="card-title" style="margin-top: 0.25rem;">
-                <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= e($task['task_id']) ?>"><?= e($task['title']) ?></a>
-            </h2>
+<div style="max-width: 1100px; margin: 10px auto 50px auto;">
+    <!-- Completed Task Overview Card -->
+    <div class="ct-card sr" style="margin-bottom: 28px; padding: 32px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;">
+            <div>
+                <div class="ct-tag" style="margin-bottom: 8px;">✦ VERIFIED COMPLETION</div>
+                <h1 style="font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 800; color: var(--ink); margin: 0 0 6px 0;">
+                    <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= e($task['task_id']) ?>" style="color: var(--ink);">
+                        <?= e($task['title']) ?>
+                    </a>
+                </h1>
+            </div>
+            <div>
+                <span class="status-badge status-completed">
+                    ✓ Delivered
+                </span>
+            </div>
         </div>
-        <span class="badge badge-completed">Completed</span>
-    </div>
-    <div class="card-body">
-        <div style="display: flex; gap: 2rem; flex-wrap: wrap; font-size: 0.95rem; margin-bottom: 0.5rem;">
-            <div><strong>Task Poster:</strong> <?= e($task['poster_name']) ?></div>
-            <div><strong>Accepted Freelancer:</strong> <?= e($accepted_applicant['freelancer_name']) ?></div>
-            <div><strong>Agreed Budget:</strong> $<?= number_format((float)$task['budget'], 2) ?></div>
-        </div>
-    </div>
-</div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
-    <!-- Left Column: Submit or View My Review -->
-    <div>
-        <?php if ($my_review): ?>
-            <!-- Already Submitted Box -->
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Your Review for <?= e($reviewee_name) ?></h3>
-                </div>
-                <div class="card-body">
-                    <div style="margin-bottom: 0.75rem;">
-                        <span class="rating-stars">
+        <div style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 0.95rem; color: var(--muted-dark); padding-top: 8px; border-top: 1px solid var(--line);">
+            <div><strong>Client:</strong> <span style="color: var(--ink);"><?= e($task['poster_name'] ?? 'Task Poster') ?></span></div>
+            <div><strong>Freelancer:</strong> <span style="color: var(--ink);"><?= e($accepted_applicant['freelancer_name'] ?? $accepted_applicant['applicant_name'] ?? 'Freelancer') ?></span></div>
+            <div><strong>Bounty:</strong> <span style="color: var(--ink); font-weight: 700;">৳<?= number_format((float)($task['budget'] ?? 0), 0) ?></span></div>
+        </div>
+    </div>
+
+    <!-- 2 Column Layout: Review Form / My Review (Left) & Reputation History (Right) -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 28px; margin-bottom: 32px;">
+        <!-- Left Column: Review Form or My Review -->
+        <div>
+            <?php if ($my_review): ?>
+                <div class="ct-card sr" style="padding: 32px;">
+                    <div class="ct-tag" style="margin-bottom: 12px;">YOUR SUBMISSION</div>
+                    <h3 style="font-size: 1.3rem; font-weight: 700; color: var(--ink); margin-bottom: 14px;">
+                        Review for <?= e($reviewee_name) ?>
+                    </h3>
+                    
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px;">
+                        <span style="color: #D97706; font-size: 1.4rem; letter-spacing: 0.1em;">
                             <?php for ($i = 1; $i <= 5; $i++): ?>
-                                <span class="<?= ($i <= $my_review['rating']) ? 'star-filled' : '' ?>">&starf;</span>
+                                <?= ($i <= $my_review['rating']) ? '★' : '☆' ?>
                             <?php endfor; ?>
                         </span>
-                        <strong style="margin-left: 0.5rem; color: var(--gray-800);"><?= (int)$my_review['rating'] ?> / 5 Stars</strong>
+                        <strong style="color: var(--ink); font-size: 1.15rem;">
+                            <?= (int)$my_review['rating'] ?>.0 / 5.0
+                        </strong>
                     </div>
-                    <p style="color: var(--gray-700); background-color: var(--gray-50); padding: 0.75rem 1rem; border-radius: var(--border-radius); border-left: 3px solid var(--primary);">
+
+                    <div style="background: #FAF8F4; padding: 20px; border-radius: 16px; border-left: 4px solid var(--gold); font-size: 0.95rem; color: var(--ink); line-height: 1.6; margin-bottom: 16px;">
                         &ldquo;<?= nl2br(e($my_review['comment'])) ?>&rdquo;
-                    </p>
-                    <div style="font-size: 0.8rem; color: var(--gray-500);">
-                        Submitted on <?= date('M d, Y h:i A', strtotime($my_review['created_at'])) ?>
+                    </div>
+
+                    <div style="font-size: 0.82rem; color: var(--muted-dark);">
+                        Submitted on <?= date('M d, Y', strtotime($my_review['created_at'])) ?>
                     </div>
                 </div>
-            </div>
-        <?php else: ?>
-            <!-- Submission Form -->
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Review <?= e($reviewee_name) ?> (<?= e($reviewee_role_label) ?>)</h3>
-                </div>
-                <div class="card-body">
+            <?php else: ?>
+                <!-- Write Review Form Card -->
+                <div class="ct-card sr" style="padding: 32px;">
+                    <div class="ct-tag" style="margin-bottom: 10px;">PEER EVALUATION</div>
+                    <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--ink); margin-bottom: 6px;">
+                        Review <?= e($reviewee_name) ?>
+                    </h3>
+                    <p style="color: var(--muted-dark); font-size: 0.9rem; margin-bottom: 22px;">
+                        Rate your collaboration to build verified student reputation on campus.
+                    </p>
+
                     <?php if (!empty($errors)): ?>
-                        <div class="flash-alert flash-error" style="margin-bottom: 1rem;">
-                            <ul style="margin-left: 1.25rem; margin-bottom: 0;">
+                        <div class="flash-alert flash-error" style="animation: shakeError 0.45s ease; margin-bottom: 20px;">
+                            <ul style="margin: 0; padding-left: 18px; font-size: 0.9rem;">
                                 <?php foreach ($errors as $err): ?>
                                     <li><?= e($err) ?></li>
                                 <?php endforeach; ?>
@@ -241,103 +262,123 @@ require_once __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
 
                     <form action="<?= BASE_URL ?>/student/reviews.php?task_id=<?= e($task_id) ?>" method="POST">
+                        <!-- Rating Select Input with Gold Accent -->
                         <div class="form-group">
-                            <label for="rating">Rating (1 to 5 Stars)</label>
-                            <select id="rating" name="rating" class="form-control" required>
-                                <option value="">-- Select Rating --</option>
-                                <option value="5" <?= (($_POST['rating'] ?? '') === '5') ? 'selected' : '' ?>>5 Stars - Excellent Collaboration</option>
-                                <option value="4" <?= (($_POST['rating'] ?? '') === '4') ? 'selected' : '' ?>>4 Stars - Very Good</option>
-                                <option value="3" <?= (($_POST['rating'] ?? '') === '3') ? 'selected' : '' ?>>3 Stars - Average / Satisfactory</option>
-                                <option value="2" <?= (($_POST['rating'] ?? '') === '2') ? 'selected' : '' ?>>2 Stars - Needs Improvement</option>
-                                <option value="1" <?= (($_POST['rating'] ?? '') === '1') ? 'selected' : '' ?>>1 Star - Poor Experience</option>
+                            <label for="rating" class="form-label">
+                                Star Score (1 to 5 Stars) <span style="color: #EF4444;">*</span>
+                            </label>
+                            <select id="rating" name="rating" class="form-control" required style="font-weight: 600;">
+                                <option value="">-- Select Star Rating --</option>
+                                <option value="5" <?= (($_POST['rating'] ?? '') === '5') ? 'selected' : '' ?>>★★★★★ (5 Stars - Outstanding Quality)</option>
+                                <option value="4" <?= (($_POST['rating'] ?? '') === '4') ? 'selected' : '' ?>>★★★★☆ (4 Stars - Very Good)</option>
+                                <option value="3" <?= (($_POST['rating'] ?? '') === '3') ? 'selected' : '' ?>>★★★☆☆ (3 Stars - Satisfactory)</option>
+                                <option value="2" <?= (($_POST['rating'] ?? '') === '2') ? 'selected' : '' ?>>★★☆☆☆ (2 Stars - Needs Improvement)</option>
+                                <option value="1" <?= (($_POST['rating'] ?? '') === '1') ? 'selected' : '' ?>>★☆☆☆☆ (1 Star - Poor Deliverable)</option>
                             </select>
                         </div>
 
-                        <div class="form-group">
-                            <label for="comment">Feedback &amp; Comments</label>
+                        <!-- Feedback Comment Textarea -->
+                        <div class="form-group" style="margin-bottom: 24px;">
+                            <label for="comment" class="form-label">
+                                Constructive Feedback &amp; Recommendation <span style="color: #EF4444;">*</span>
+                            </label>
                             <textarea 
                                 id="comment" 
                                 name="comment" 
                                 class="form-control" 
-                                rows="4" 
-                                placeholder="Describe your experience working together on this task..."
+                                rows="5" 
+                                placeholder="Describe project quality, communication, adherence to timeline, and technical execution..."
                                 required
                             ><?= e($_POST['comment'] ?? '') ?></textarea>
-                            <div class="form-text">Your honest feedback helps maintain quality and trust in our campus community.</div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary btn-block">
-                            Submit Review
+                        <!-- Submit Button -->
+                        <button type="submit" class="ct-pill ct-pill--gold ct-pill--lg" style="width: 100%; border: none;">
+                            Submit Verified Review &rarr;
                         </button>
                     </form>
                 </div>
-            </div>
-        <?php endif; ?>
-    </div>
+            <?php endif; ?>
+        </div>
 
-    <!-- Right Column: Reviewee Reputation & Task Reviews -->
-    <div>
-        <!-- Reviewee Reputation Card -->
-        <div class="card" style="margin-bottom: 1.5rem;">
-            <div class="card-header">
-                <h3 class="card-title"><?= e($reviewee_name) ?>'s Overall Rating</h3>
-            </div>
-            <div class="card-body" style="text-align: center; padding: 1.5rem;">
+        <!-- Right Column: Overall Rating & Existing Task Reviews List -->
+        <div>
+            <!-- Reviewee Aggregate Score Card -->
+            <div class="ct-card sr" style="text-align: center; padding: 32px; margin-bottom: 24px;">
+                <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: 12px;">
+                    <?= e($reviewee_name) ?>'s Reputation
+                </h4>
+                
                 <?php if ($avg_rating !== null): ?>
-                    <div style="font-size: 2.5rem; font-weight: 800; color: #b45309; line-height: 1;">
+                    <div class="ct-stat-number" data-count="<?= $avg_rating ?>" style="font-size: 3.5rem; font-weight: 800; color: #D97706; line-height: 1;">
                         <?= number_format($avg_rating, 1) ?>
                     </div>
-                    <div class="rating-stars" style="font-size: 1.4rem; margin: 0.5rem 0;">
+                    <div style="color: #D97706; font-size: 1.4rem; margin: 8px 0;">
                         <?php for ($i = 1; $i <= 5; $i++): ?>
-                            <span class="<?= ($i <= round($avg_rating)) ? 'star-filled' : '' ?>">&starf;</span>
+                            <?= ($i <= round($avg_rating)) ? '★' : '☆' ?>
                         <?php endfor; ?>
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--gray-500);">
-                        Based on <?= $total_reviews ?> completed <?= ($total_reviews === 1) ? 'review' : 'reviews' ?>
+                    <div style="font-size: 0.88rem; color: var(--muted-dark);">
+                        Based on <?= $total_reviews ?> verified peer <?= ($total_reviews === 1) ? 'review' : 'reviews' ?>
                     </div>
                 <?php else: ?>
-                    <div style="color: var(--gray-500); font-size: 0.95rem;">
-                        No previous reviews yet for this student.
+                    <div style="color: var(--muted-dark); font-size: 0.95rem; padding: 24px 0;">
+                        No previous reviews recorded yet for this student.
                     </div>
                 <?php endif; ?>
             </div>
-        </div>
 
-        <!-- All Reviews on this Task -->
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Reviews on this Task (<?= count($task_reviews) ?>/2)</h3>
-            </div>
-            <div class="card-body">
+            <!-- List of Existing Reviews on this Task with Avatar Initials -->
+            <div class="ct-card sr" style="padding: 28px;">
+                <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px;">
+                    Project Reviews (<?= count($task_reviews) ?>/2)
+                </h4>
+
                 <?php if (empty($task_reviews)): ?>
-                    <p style="color: var(--gray-500); font-size: 0.9rem; margin: 0;">No reviews recorded yet for this task.</p>
+                    <p style="color: var(--muted-dark); font-size: 0.92rem; margin: 0; text-align: center; padding: 20px 0;">
+                        No reviews posted yet for this deliverable.
+                    </p>
                 <?php else: ?>
-                    <?php foreach ($task_reviews as $r): ?>
-                        <div style="padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--gray-200);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                                <strong><?= e($r['reviewer_name']) ?> &rarr; <?= e($r['reviewee_name']) ?></strong>
-                                <span class="rating-stars" style="font-size: 0.95rem;">
-                                    <?php for ($i = 1; $i <= 5; $i++): ?>
-                                        <span class="<?= ($i <= $r['rating']) ? 'star-filled' : '' ?>">&starf;</span>
-                                    <?php endfor; ?>
-                                </span>
+                    <div style="display: flex; flex-direction: column; gap: 16px;">
+                        <?php foreach ($task_reviews as $r): ?>
+                            <div style="padding: 16px; background: #FAF8F4; border-radius: 16px; border: 1px solid var(--line);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="ct-avatar-circle" style="width: 34px; height: 34px; font-size: 12px;">
+                                            <?= get_initials($r['reviewer_name']) ?>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--ink); font-size: 0.92rem; display: block;">
+                                                <?= e($r['reviewer_name']) ?>
+                                            </strong>
+                                            <span style="font-size: 0.75rem; color: var(--muted-dark);">
+                                                Reviewed <?= e($r['reviewee_name']) ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <span style="color: #D97706; font-weight: 700; font-size: 0.95rem;">
+                                        ★ <?= (int)$r['rating'] ?>.0
+                                    </span>
+                                </div>
+                                <p style="font-size: 0.88rem; color: var(--ink); margin-bottom: 8px; line-height: 1.55;">
+                                    &ldquo;<?= nl2br(e($r['comment'])) ?>&rdquo;
+                                </p>
+                                <div style="font-size: 0.76rem; color: var(--muted-dark);">
+                                    <?= date('M d, Y', strtotime($r['created_at'])) ?>
+                                </div>
                             </div>
-                            <p style="font-size: 0.9rem; color: var(--gray-700); margin-bottom: 0.25rem;">
-                                &ldquo;<?= nl2br(e($r['comment'])) ?>&rdquo;
-                            </p>
-                            <div style="font-size: 0.75rem; color: var(--gray-400);">
-                                <?= date('M d, Y', strtotime($r['created_at'])) ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
+                        <?php endforeach; ?>
+                    </div>
                 <?php endif; ?>
             </div>
         </div>
     </div>
-</div>
 
-<div style="margin-bottom: 2rem;">
-    <a href="<?= BASE_URL ?>/student/dashboard.php" class="btn btn-secondary btn-sm">&larr; Return to Student Dashboard</a>
+    <div>
+        <a href="<?= BASE_URL ?>/student/dashboard.php" class="ct-pill ct-pill--dark ct-pill--sm">
+            &larr; Return to Workspace
+        </a>
+    </div>
 </div>
 
 <?php

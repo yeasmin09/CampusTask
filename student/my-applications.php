@@ -1,12 +1,12 @@
 <?php
 /**
- * CampusTask - My Applications
+ * CampusTask - My Proposals & Applications
  * 
- * Course: CSE 2291 - Database Management System (DBMS)
- * Role: Task Applications (Person B)
+ * Midnight Navy + Champagne Gold Theme
+ * White cards, hover tables, status badges & pill action buttons
  */
 
-$page_title = 'My Applications';
+$page_title = 'My Proposals';
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -17,12 +17,11 @@ require_student();
 $current_student_id = current_user_id();
 
 // Handle Application Withdrawal (POST Request)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $action = $_POST['action'] ?? '';
     $application_id = (int)($_POST['application_id'] ?? 0);
 
     if ($action === 'withdraw' && $application_id > 0) {
-        // Query application and verify ownership and PENDING status
         $stmt = $pdo->prepare('
             SELECT application_id, task_id, status 
             FROM applications 
@@ -40,7 +39,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($app['status'] !== 'PENDING') {
             set_flash('error', 'Only PENDING applications can be withdrawn (Current Status: ' . $app['status'] . ').');
         } else {
-            // Update status to WITHDRAWN
             $update_stmt = $pdo->prepare('
                 UPDATE applications 
                 SET status = "WITHDRAWN" 
@@ -48,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ');
             $update_stmt->execute([':app_id' => $application_id]);
 
-            set_flash('success', 'Your application has been withdrawn.');
+            set_flash('success', 'Your proposal has been withdrawn.');
         }
 
         redirect('student/my-applications.php');
@@ -87,7 +85,7 @@ if (in_array($status_filter, ['PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'], t
     $params[':status'] = $status_filter;
 }
 
-$sql .= " ORDER BY a.applied_at DESC";
+$sql .= " ORDER BY a.application_id ASC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -96,100 +94,163 @@ $my_applications = $stmt->fetchAll();
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.5rem;">
-    <div>
-        <h1>My Applications</h1>
-        <p style="color: var(--gray-600); margin: 0;">Track the progress of your submitted task proposals and applications.</p>
+<div style="max-width: 1200px; margin: 10px auto 50px auto;">
+    <!-- Page Header & Action -->
+    <div class="sr" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <div class="ct-tag" style="margin-bottom: 8px;">✦ FREELANCER DESK</div>
+            <h1 style="font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 800; color: var(--white); margin: 0 0 6px 0;">
+                My Submitted Proposals
+            </h1>
+            <p style="color: var(--muted); font-size: 0.95rem; margin: 0;">
+                Track the status and client decisions on your freelance project applications.
+            </p>
+        </div>
+        <div>
+            <a href="<?= BASE_URL ?>/student/tasks.php" class="ct-pill ct-pill--gold">
+                Explore Open Tasks &rarr;
+            </a>
+        </div>
     </div>
-    <a href="<?= BASE_URL ?>/student/tasks.php" class="btn btn-primary btn-sm">Find More Tasks</a>
-</div>
 
-<!-- Status Filters -->
-<div class="filter-bar" style="padding: 0.5rem 1rem;">
-    <span style="font-weight: 600; font-size: 0.85rem; color: var(--gray-600); margin-right: 0.5rem;">Filter by Status:</span>
-    <a href="<?= BASE_URL ?>/student/my-applications.php" class="btn <?= empty($status_filter) ? 'btn-primary' : 'btn-outline' ?> btn-sm">All</a>
-    <a href="<?= BASE_URL ?>/student/my-applications.php?status=PENDING" class="btn <?= ($status_filter === 'PENDING') ? 'btn-primary' : 'btn-outline' ?> btn-sm">Pending</a>
-    <a href="<?= BASE_URL ?>/student/my-applications.php?status=ACCEPTED" class="btn <?= ($status_filter === 'ACCEPTED') ? 'btn-primary' : 'btn-outline' ?> btn-sm">Accepted</a>
-    <a href="<?= BASE_URL ?>/student/my-applications.php?status=REJECTED" class="btn <?= ($status_filter === 'REJECTED') ? 'btn-primary' : 'btn-outline' ?> btn-sm">Rejected</a>
-    <a href="<?= BASE_URL ?>/student/my-applications.php?status=WITHDRAWN" class="btn <?= ($status_filter === 'WITHDRAWN') ? 'btn-primary' : 'btn-outline' ?> btn-sm">Withdrawn</a>
-</div>
-
-<!-- Applications List -->
-<div class="card">
-    <div class="card-header">
-        <h3 class="card-title">Submitted Applications (<?= count($my_applications) ?>)</h3>
+    <!-- Status Filter Buttons Row -->
+    <div class="sr" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px;">
+        <a href="<?= BASE_URL ?>/student/my-applications.php" 
+           class="ct-pill <?= empty($status_filter) ? 'ct-pill--gold' : 'ct-pill--outline' ?> ct-pill--sm">
+           All Proposals
+        </a>
+        <a href="<?= BASE_URL ?>/student/my-applications.php?status=PENDING" 
+           class="ct-pill <?= ($status_filter === 'PENDING') ? 'ct-pill--gold' : 'ct-pill--outline' ?> ct-pill--sm">
+           Pending Decision
+        </a>
+        <a href="<?= BASE_URL ?>/student/my-applications.php?status=ACCEPTED" 
+           class="ct-pill <?= ($status_filter === 'ACCEPTED') ? 'ct-pill--gold' : 'ct-pill--outline' ?> ct-pill--sm">
+           Accepted Gigs
+        </a>
+        <a href="<?= BASE_URL ?>/student/my-applications.php?status=REJECTED" 
+           class="ct-pill <?= ($status_filter === 'REJECTED') ? 'ct-pill--gold' : 'ct-pill--outline' ?> ct-pill--sm">
+           Rejected
+        </a>
+        <a href="<?= BASE_URL ?>/student/my-applications.php?status=WITHDRAWN" 
+           class="ct-pill <?= ($status_filter === 'WITHDRAWN') ? 'ct-pill--gold' : 'ct-pill--outline' ?> ct-pill--sm">
+           Withdrawn
+        </a>
     </div>
-    <div class="card-body" style="padding: 0;">
+
+    <!-- White Card with Applications Table -->
+    <div class="ct-card sr">
+        <div style="margin-bottom: 20px; border-bottom: 1px solid var(--line); padding-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--ink); margin: 0;">
+                    Applications Log (<?= count($my_applications) ?>)
+                </h3>
+                <p style="font-size: 0.82rem; color: var(--muted-dark); margin: 2px 0 0 0;">
+                    Complete history of your submissions
+                </p>
+            </div>
+        </div>
+
         <?php if (empty($my_applications)): ?>
-            <div class="empty-state">
-                <div class="empty-state-title">No applications found</div>
-                <div class="empty-state-text">You have not submitted any applications matching this filter.</div>
-                <a href="<?= BASE_URL ?>/student/tasks.php" class="btn btn-primary btn-sm">Browse Open Tasks</a>
+            <div style="text-align: center; padding: 48px 20px; background: #FAF8F4; border-radius: 16px;">
+                <div style="font-size: 2.2rem; margin-bottom: 10px;">📄</div>
+                <h4 style="font-size: 1.15rem; color: var(--ink); margin-bottom: 6px;">No proposals found</h4>
+                <p style="color: var(--muted-dark); font-size: 0.92rem; margin-bottom: 20px;">
+                    You haven't submitted any proposals matching this criteria.
+                </p>
+                <a href="<?= BASE_URL ?>/student/tasks.php" class="ct-pill ct-pill--gold ct-pill--sm">
+                    Browse Marketplace &rarr;
+                </a>
             </div>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="table table-striped table-hover">
+                <table class="ct-table">
                     <thead>
                         <tr>
-                            <th>Task</th>
-                            <th>Posted By</th>
-                            <th>Offered Budget</th>
-                            <th>Proposed Budget</th>
+                            <th>#ID</th>
+                            <th>Project Brief</th>
+                            <th>Client</th>
+                            <th>Client Budget</th>
+                            <th>Your Offer</th>
                             <th>Status</th>
-                            <th>Applied Date</th>
+                            <th>Submitted</th>
                             <th style="text-align: right;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($my_applications as $app): ?>
+                            <?php 
+                                $a_status = strtoupper($app['app_status']);
+                                if ($a_status === 'ACCEPTED') {
+                                    $badgeClass = 'status-completed';
+                                } elseif ($a_status === 'PENDING') {
+                                    $badgeClass = 'status-in-progress';
+                                } else {
+                                    $badgeClass = 'status-cancelled';
+                                }
+                            ?>
                             <tr>
+                                <td style="font-family: monospace; color: var(--muted-dark); font-size: 0.88rem;">
+                                    #<?= (int)($app['application_id'] ?? 0) ?>
+                                </td>
                                 <td>
                                     <strong>
-                                        <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= e($app['task_id']) ?>">
+                                        <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= e($app['task_id']) ?>" style="color: var(--ink); font-size: 0.95rem;">
                                             <?= e($app['task_title']) ?>
                                         </a>
                                     </strong>
-                                    <div style="font-size: 0.8rem; color: var(--gray-500);">
-                                        Category: <?= e($app['category_name'] ?? 'General') ?> &bull; Task Status: <?= e($app['task_status']) ?>
+                                    <div style="font-size: 0.78rem; color: var(--muted-dark); margin-top: 3px;">
+                                        <?= e($app['category_name'] ?? 'General') ?> &bull; Due <?= date('M d', strtotime($app['task_deadline'] ?? $app['deadline'] ?? date('Y-m-d'))) ?>
                                     </div>
-                                    <div style="font-size: 0.85rem; color: var(--gray-600); margin-top: 0.25rem;">
-                                        <em>&ldquo;<?= e(mb_strimwidth($app['proposal'], 0, 80, '...')) ?>&rdquo;</em>
+                                    <div style="font-size: 0.82rem; color: var(--muted-dark); margin-top: 5px; font-style: italic; max-width: 320px;">
+                                        &ldquo;<?= e(mb_strimwidth($app['proposal'] ?? '', 0, 75, '...')) ?>&rdquo;
                                     </div>
                                 </td>
-                                <td><?= e($app['poster_name']) ?></td>
-                                <td>$<?= number_format((float)$app['task_budget'], 2) ?></td>
-                                <td><strong>$<?= number_format((float)$app['proposed_budget'], 2) ?></strong></td>
+                                <td style="color: var(--ink); font-weight: 500;">
+                                    <?= e($app['poster_name'] ?? 'Task Poster') ?>
+                                </td>
+                                <td style="color: var(--muted-dark); font-weight: 500;">
+                                    ৳<?= number_format((float)($app['task_budget'] ?? $app['budget'] ?? 0), 0) ?>
+                                </td>
+                                <td style="font-weight: 700; color: var(--ink);">
+                                    ৳<?= number_format((float)($app['proposed_budget'] ?? 0), 0) ?>
+                                </td>
                                 <td>
-                                    <?php
-                                    $status_class = match ($app['app_status']) {
-                                        'ACCEPTED'  => 'badge-accepted',
-                                        'REJECTED'  => 'badge-rejected',
-                                        'WITHDRAWN' => 'badge-withdrawn',
-                                        default     => 'badge-pending',
-                                    };
-                                    ?>
-                                    <span class="badge <?= $status_class ?>"><?= e($app['app_status']) ?></span>
+                                    <span class="status-badge <?= $badgeClass ?>">
+                                        <?php if ($a_status === 'PENDING'): ?>
+                                            <span class="pulse-dot"></span>
+                                        <?php endif; ?>
+                                        <?= $a_status === 'ACCEPTED' ? 'ACCEPTED (HIRED)' : e($app['app_status'] ?? 'PENDING') ?>
+                                    </span>
                                 </td>
-                                <td><?= date('M d, Y', strtotime($app['applied_at'])) ?></td>
-                                <td style="text-align: right;">
+                                <td style="color: var(--muted-dark); font-size: 0.85rem;">
+                                    <?= date('M d, Y', strtotime($app['applied_at'] ?? date('Y-m-d'))) ?>
+                                </td>
+                                <td style="text-align: right; white-space: nowrap;">
                                     <?php if ($app['app_status'] === 'PENDING'): ?>
                                         <form action="<?= BASE_URL ?>/student/my-applications.php" method="POST" style="display: inline-block;">
                                             <input type="hidden" name="action" value="withdraw">
                                             <input type="hidden" name="application_id" value="<?= e($app['application_id']) ?>">
                                             <button 
                                                 type="submit" 
-                                                class="btn btn-outline btn-sm"
-                                                onclick="return confirm('Are you sure you want to withdraw this application?');"
+                                                class="ct-pill ct-pill--dark ct-pill--sm"
+                                                onclick="return confirm('Are you sure you want to withdraw this proposal?');"
+                                                style="color: #EF4444 !important; border-color: rgba(239, 68, 68, 0.4);"
                                             >
                                                 Withdraw
                                             </button>
                                         </form>
+                                    <?php elseif ($app['app_status'] === 'ACCEPTED' && $app['task_status'] === 'IN_PROGRESS'): ?>
+                                        <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= e($app['task_id']) ?>#submit-work" class="ct-pill ct-pill--gold ct-pill--sm">
+                                            🎯 Submit Work &rarr;
+                                        </a>
                                     <?php elseif ($app['app_status'] === 'ACCEPTED' && $app['task_status'] === 'COMPLETED'): ?>
-                                        <a href="<?= BASE_URL ?>/student/reviews.php?task_id=<?= e($app['task_id']) ?>" class="btn btn-warning btn-sm">
+                                        <a href="<?= BASE_URL ?>/student/reviews.php?task_id=<?= e($app['task_id']) ?>" class="ct-pill ct-pill--gold ct-pill--sm">
                                             Leave Review
                                         </a>
                                     <?php else: ?>
-                                        <span style="font-size: 0.85rem; color: var(--gray-400);">&mdash;</span>
+                                        <a href="<?= BASE_URL ?>/student/task-details.php?id=<?= e($app['task_id']) ?>" class="ct-pill ct-pill--dark ct-pill--sm">
+                                            View Task
+                                        </a>
                                     <?php endif; ?>
                                 </td>
                             </tr>
