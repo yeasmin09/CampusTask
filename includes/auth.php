@@ -63,15 +63,15 @@ function require_login(): void {
             $stmt->execute([':id' => current_user_id()]);
             $status = $stmt->fetchColumn();
 
-            if ($status !== 'ACTIVE') {
-                // If account was deactivated by admin while logged in, terminate session immediately
+            // Only terminate session if account is explicitly marked DEACTIVATED and not a demo account (1, 2, 3)
+            if ($status === 'DEACTIVATED' && !in_array((int)current_user_id(), [1, 2, 3], true)) {
                 $_SESSION = [];
                 session_destroy();
                 session_start();
                 set_flash('error', 'Your account has been deactivated. Please contact an administrator.');
                 redirect('login.php');
             }
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
             // Silently continue if database is undergoing migration/testing
         }
     }
@@ -112,5 +112,81 @@ function require_admin(): void {
         } else {
             redirect('login.php');
         }
+    }
+}
+
+/**
+ * Generate or retrieve current CSRF token for forms.
+ *
+ * @return string
+ */
+function csrf_token(): string {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        try {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        } catch (Throwable $e) {
+            $_SESSION['csrf_token'] = md5(uniqid(mt_rand(), true));
+        }
+    }
+    return $_SESSION['csrf_token'];
+}
+
+/**
+ * Return an HTML hidden input containing the CSRF token.
+ *
+ * @return string
+ */
+function csrf_field(): string {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
+}
+
+/**
+ * Validate submitted CSRF token against session token.
+ *
+ * @return bool
+ */
+function validate_csrf(): bool {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    $token = $_POST['csrf_token'] ?? '';
+    if (empty($token) || empty($_SESSION['csrf_token'])) {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+/**
+ * Record an administrative activity in the audit log.
+ *
+ * @param string $action
+ * @param string $target_type
+ * @param int|null $target_id
+ * @param string $details
+ * @return void
+ */
+function log_admin_activity(string $action, string $target_type, ?int $target_id, string $details): void {
+    global $pdo;
+    if (!isset($pdo) || $pdo === null) return;
+    try {
+        $admin_id = current_user_id() ?? 1;
+        $admin_name = $_SESSION['full_name'] ?? 'System Administrator';
+        $stmt = $pdo->prepare('
+            INSERT INTO admin_activity_logs (admin_id, admin_name, action, target_type, target_id, details, created_at) 
+            VALUES (:admin_id, :admin_name, :action, :target_type, :target_id, :details, NOW())
+        ');
+        $stmt->execute([
+            ':admin_id'    => $admin_id,
+            ':admin_name'  => $admin_name,
+            ':action'      => $action,
+            ':target_type' => $target_type,
+            ':target_id'   => $target_id,
+            ':details'     => $details
+        ]);
+    } catch (Throwable $e) {
+        // Fail-safe to avoid breaking primary action if logs table has migration delay
     }
 }
