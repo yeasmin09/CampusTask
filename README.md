@@ -6,38 +6,63 @@
 - **Person A:** Shanti Akter Bithi (Student ID: `41240202292`)
 - **Person B:** Joynob Akter Yesmin (Student ID: `41240202291`)
 
-**Duration:** 12 Days  
 **Tech Stack:** Plain PHP 8 (PDO), MySQL / MariaDB, Vanilla HTML5 / CSS3 / JavaScript, XAMPP  
-**Local URL:** `http://localhost/CampusTaskmain/` (or `http://localhost/CampusTask/`)
+**UI Theme:** Midnight Navy + Champagne Gold (`Poppins` Typography)  
+**Local URL:** `http://localhost/CampusTask/`
 
 ---
 
 ## 1. Project Overview
 
-CampusTask is a secure peer-to-peer collaboration marketplace built for university students to exchange assistance on academic and everyday campus tasks (such as presentation slide design, dataset scripting, lab debugging, and research report formatting).
+CampusTask is a full-stack peer-to-peer freelance collaboration marketplace built for university students to exchange assistance on academic and campus tasks (such as presentation slide design, dataset cleaning, LaTeX formatting, programming help, and event media).
 
-- **Task Posters:** Students post academic tasks with descriptions, categories, budgets, deadlines, and skill tags.
-- **Freelancers:** Other students browse the marketplace, filter opportunities, and submit proposals with their proposed rates.
-- **Atomic Selection:** The task poster reviews applicants and accepts exactly one student through an atomic database transaction.
-- **Peer Evaluation:** Once completed, both students exchange 1–5 star ratings and reviews.
-- **Administration:** Administrators supervise user statuses, moderate inappropriate tasks, and manage categories and skills.
+### Key Platform Features
 
-> **Note on Payments:** As specified in the course syllabus, the system showcases realistic budget negotiations without an external online monetary payment gateway.
+1. **Public Landing Page & Task Marketplace (`index.php`, `student/tasks.php`)**
+   - Midnight Navy & Champagne Gold landing page with live platform statistics, category breakdown, and featured tasks.
+   - Searchable, filterable marketplace supporting category filtering, skill filtering, status tabs, and ascending/descending numeric ID sorting.
+
+2. **Two-Sided Task Application, Submission & Completion Workflow**
+   - **Apply (`student/apply.php`):** Students submit proposals with proposed budgets; applications start as `PENDING` while the task remains `OPEN`.
+   - **Applicant Review (`student/applications.php`):** Task owners view all incoming proposals, student credentials, and proposed rates, with separate **Accept** and **Reject** actions.
+   - **Atomic Selection:** Accepting one applicant runs inside a PDO database transaction—marking that application `ACCEPTED`, rejecting other pending applicants, and transitioning the task to `IN_PROGRESS`.
+   - **Deliverable Submission (`student/task-details.php`):** Only the accepted student can submit completed work (`task_submissions`) with required notes, optional file upload (`uploads/submissions/`), and external project link.
+   - **Client Inspection & Approval:** Task owners cannot mark a task `COMPLETED` without a student deliverable. Once submitted, owners inspect notes/files/links and click **Approve & Complete Task** (or request revisions).
+   - **Peer Reviews (`student/reviews.php`):** After completion, both client and freelancer can exchange 1–5 star ratings and written feedback.
+
+3. **Unified Student Profile & Navbar Avatar (`student/profile.php`, `includes/header.php`)**
+   - Single-container unified profile card with view/edit modes, profile picture upload, **Academic Level** selection (`Diploma`, `Undergraduate`, `Postgraduate (Master's)`, `Doctoral (PhD)`, `Postdoctoral`), department, student ID, academic year/semester, bio, and skills (`student_skills`).
+   - Shared sticky navbar displays the logged-in user's circular `38x38px` profile avatar (with uppercase initial fallback) linking directly to their profile.
+
+4. **Student Workspace Dashboard (`student/dashboard.php`, `student/my-applications.php`)**
+   - Five-card KPI summary row, **My Posted Tasks** (with applicant counts, new-proposal indicators, and deliverable review alerts), **My Applications**, **Assigned Contracts** (with direct `Submit Work` actions), and **Peer Reviews**.
+
+5. **Comprehensive Admin Panel (`admin/`)**
+   - **Command Center (`admin/dashboard.php`):** Live system analytics, task/user breakdowns, category statistics, and stored procedure lookup (`GetTaskStatistics`).
+   - **User Management (`admin/users.php`):** Search, role/status filtering, and account activation/deactivation with `admin_activity_logs` audit trail.
+   - **Task & Proposal Oversight (`admin/tasks.php`, `admin/proposals.php`):** Numeric ID-ordered task moderation and platform-wide proposal tracking.
+   - **Taxonomy & Review Moderation (`admin/categories.php`, `admin/skills.php`, `admin/reviews.php`):** Full CRUD for categories and skills, plus inappropriate review moderation.
+   - **Admin Profile (`admin/profile.php`):** Dedicated administrator profile, avatar upload, and password management.
+
+6. **Database Auto-Setup & SafePDO Fallback (`config/database.php`, `config/safepdo.php`)**
+   - Automatically connects to MySQL, creates the `campustask` database, and imports schemas/seed data if missing.
+   - Includes a session-backed `SafePDO` fallback layer so the interface remains browsable and testable even if MySQL is temporarily stopped.
+
+> **Note on Payments:** As specified in the course syllabus, the system models realistic budget negotiations (`budget` and `proposed_budget`) without an external online payment gateway.
 
 ---
 
 ## 2. Team Division & File Ownership
 
-The project features are strictly and equally divided into two distinct functional scopes:
-
 | Component / Responsibility | Person A — Shanti Akter Bithi (`41240202292`) | Person B — Joynob Akter Yesmin (`41240202291`) |
 |---|---|---|
-| **Authentication & Profile** | Registration (`register.php`), Profile (`student/profile.php`) | Login / Logout (`login.php`, `logout.php`), RBAC (`includes/auth.php`) |
-| **Marketplace & Tasks** | Post (`student/post-task.php`), Edit/Delete (`student/edit-task.php`), Browse/Search/Filter/Sort (`student/tasks.php`), Details (`student/task-details.php`), Landing (`index.php`) | Apply (`student/apply.php`), My Applications (`student/my-applications.php`), Manage Applicants (`student/applications.php`) |
+| **Authentication & Profile** | Registration (`register.php`), Initial Student Profile (`student/profile.php`) | Login / Logout (`login.php`, `logout.php`), RBAC (`includes/auth.php`), Unified Profile & Academic Level (`student/profile.php`), Navbar Avatar (`includes/header.php`) |
+| **Marketplace & Tasks** | Post (`student/post-task.php`), Edit/Delete (`student/edit-task.php`), Browse/Filter/Sort (`student/tasks.php`), Details (`student/task-details.php`), Landing (`index.php`) | Apply (`student/apply.php`), My Applications (`student/my-applications.php`), Proposal Desk (`student/applications.php`), Deliverable Submission & Approval (`student/task-details.php`, `student/applications.php`) |
+| **UI/UX Design System** | Midnight Navy + Gold CSS/Animations (`assets/css/style.css`, `assets/css/animations.css`, `assets/js/main.js`, `includes/hero-art.php`, `docs/ui-guide.md`) | UI Integration across Landing, Navbar & Student/Admin Pages |
 | **Reviews & Dashboard** | — | Peer Reviews (`student/reviews.php`), Student Dashboard (`student/dashboard.php`) |
-| **Administration** | Category & Skill Management (`admin/categories.php`, `admin/skills.php`), Task Moderation (`admin/tasks.php`) | User Management (`admin/users.php`), Review Moderation (`admin/reviews.php`), Admin Dashboard (`admin/dashboard.php`) |
-| **Database Design** | Core Schema (`01_schema_core.sql`), Core Seed (`seed_a.sql`), Queries (`a_queries.sql`), Stored Procedure & Function (`a_procedures.sql`), Trigger (`a_triggers.sql`) | Workflow Schema (`02_schema_workflow.sql`), Workflow Seed (`seed_b.sql`), Advanced Queries & Joins (`b_queries.sql`), Stored Procedure (`b_procedures.sql`), Triggers (`b_triggers.sql`) |
-| **Documentation** | [ER Diagram](file:///docs/er-diagram.md), [1NF & 2NF Explanation](file:///docs/normalization_1nf_2nf.md), README | [3NF Explanation](file:///docs/normalization_3nf.md), [Demo Script](file:///docs/demo-script.md), [Test Cases](file:///tests/test-cases.md) |
+| **Administration** | Category & Skill Management (`admin/categories.php`, `admin/skills.php`), Task Moderation (`admin/tasks.php`) | Admin Dashboard (`admin/dashboard.php`), User Management (`admin/users.php`), Review Moderation (`admin/reviews.php`), Admin Profile (`admin/profile.php`), Proposals Desk (`admin/proposals.php`) |
+| **Database & Fallback** | Core Schema (`database/01_schema_core.sql`), Core Seed (`database/seed_a.sql`), Queries (`database/a_queries.sql`), Procedures (`database/a_procedures.sql`), Trigger (`database/a_triggers.sql`) | Workflow Schema (`database/02_schema_workflow.sql`), Workflow Seed (`database/seed_b.sql`), Dummy Seeder (`database/seed_dummy_data.php`), Queries (`database/b_queries.sql`), Procedures (`database/b_procedures.sql`), Triggers (`database/b_triggers.sql`), `SafePDO` (`config/safepdo.php`) |
+| **Documentation & Testing** | [ER Diagram](docs/er-diagram.md), [1NF & 2NF Explanation](docs/normalization_1nf_2nf.md), Initial README | [3NF Explanation](docs/normalization_3nf.md), [Demo Script](docs/demo-script.md), [Test Cases](tests/test-cases.md) |
 
 ---
 
@@ -45,100 +70,84 @@ The project features are strictly and equally divided into two distinct function
 
 | Role | University Email | Password | Capabilities |
 |---|---|---|---|
-| **ADMIN** | `admin@campustask.test` | `Admin@123` | System stats, user activation/deactivation, task moderation, category and skill CRUD, review removal |
-| **STUDENT** | `rafi@student.test` | `Student@123` | Post tasks, manage own applicants, accept freelancers, complete tasks, review peers |
-| **STUDENT** | `nusrat@student.test` | `Student@123` | Browse open tasks, apply with proposals and rates, manage profile, complete accepted tasks |
+| **ADMIN** | `admin@campustask.test` | `Admin@123` | System stats, user activation/deactivation, task & proposal oversight, category/skill CRUD, review removal, admin profile |
+| **STUDENT** | `rafi@student.test` | `Student@123` | Post tasks, review applicants, accept freelancers, inspect deliverables, approve completion, review peers |
+| **STUDENT** | `nusrat@student.test` | `Student@123` | Browse open tasks, apply with proposals, submit completed deliverables, manage profile, review peers |
+
+*(Additional seeded student accounts in `database/seed_dummy_data.php` also use `Student@123`.)*
 
 ---
 
 ## 4. Local Installation & Setup Guide
 
 ### Prerequisites
-- **XAMPP** with Apache and MySQL / MariaDB (PHP version 8.0 or higher).
+- **XAMPP** with Apache and MySQL / MariaDB (PHP 8.0 or higher).
 - A modern web browser (Google Chrome, Firefox, or Edge).
-
----
 
 ### Step 1: Place Project in XAMPP `htdocs`
 Clone or copy the project folder into your local XAMPP `htdocs` directory:
+```text
+C:\xampp\htdocs\CampusTask\
 ```
-C:\xampp\htdocs\CampusTaskmain\
-```
-*(If your folder is named `CampusTask`, the project will auto-detect the base URL seamlessly).*
-
----
 
 ### Step 2: Configure Database Credentials
-A pre-configured configuration file is included. If setting up manually:
-1. Make a copy of `config/database.example.php` and name it `config/database.php`.
-2. The default local XAMPP credentials (`root`, no password, database `campustask`) are automatically loaded.
-
----
+`config/database.php` is git-ignored for local credentials. If setting up fresh:
+1. Copy `config/database.example.php` to `config/database.php`.
+2. Default local XAMPP credentials (`localhost`, user `root`, empty password, database `campustask`) are pre-configured.
 
 ### Step 3: Start XAMPP Services
-Open the **XAMPP Control Panel** and start:
-1. **Apache** (Web Server)
-2. **MySQL** (Database Server)
+Open the **XAMPP Control Panel** and start **Apache** and **MySQL**.
 
----
-
-### Step 4: Import Database Scripts in Sequence
-Import the database scripts into MySQL via **phpMyAdmin** (`http://localhost/phpmyadmin/`) or the command line.
-
-#### Command Line Import (from within project directory):
+### Step 4: Import Database Scripts (Optional — Auto-Imported on First Visit)
+`config/database.php` automatically creates `campustask` and imports core scripts if tables are missing. To import manually via CLI or phpMyAdmin:
 ```bash
-# 1. Core Schema (Drops & creates database `campustask`, creates users, profiles, categories, tasks)
+# 1. Core Schema (users, profiles, categories, tasks, admin_activity_logs)
 mysql -u root < database/01_schema_core.sql
 
-# 2. Workflow Schema (Creates skills, task_skills, applications, reviews)
+# 2. Workflow Schema (skills, task_skills, applications, reviews, student_skills, task_submissions)
 mysql -u root < database/02_schema_workflow.sql
 
-# 3. Core Seed Data (Admin, sample students, initial categories and foundation tasks)
+# 3. Seed Data
 mysql -u root < database/seed_a.sql
-
-# 4. Workflow Seed Data (Sample skills, junction records, applications, reviews)
 mysql -u root < database/seed_b.sql
 
-# 5. Stored Procedures & Functions
+# 4. Stored Procedures, Functions & Triggers
 mysql -u root < database/a_procedures.sql
 mysql -u root < database/b_procedures.sql
-
-# 6. Triggers (Business rule enforcement & audit trails)
 mysql -u root < database/a_triggers.sql
 mysql -u root < database/b_triggers.sql
 ```
-
----
+Optionally, populate extended dummy students, tasks, and applications:
+```bash
+php database/seed_dummy_data.php
+```
 
 ### Step 5: Open in Your Web Browser
-Navigate to your local browser and open:
+```text
+http://localhost/CampusTask/
 ```
-http://localhost/CampusTaskmain/
-```
-*(Or `http://localhost/CampusTask/` if your folder is named `CampusTask`)*.
 
 ---
 
 ## 5. DBMS Academic Requirements Coverage
 
-### 5.1 Eight Core Relational Tables
-1. `users`: System authentication, student/admin roles, active/deactivated statuses.
-2. `profiles`: One-to-One extension with `users` (academic ID, department, bio).
+### 5.1 Eleven Relational Tables
+1. `users`: System authentication, student/admin roles, `ACTIVE`/`DEACTIVATED` statuses.
+2. `profiles`: One-to-One extension with `users` (university name, academic level, academic year, student ID, department, bio, profile image).
 3. `categories`: Classification of campus tasks.
-4. `tasks`: Core marketplace listings with budget and status workflow (`OPEN`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`).
-5. `skills`: Reusable technical competencies.
-6. `task_skills`: Many-to-Many junction table with composite primary key `(task_id, skill_id)` satisfying 1NF and 2NF.
-7. `applications`: Student proposals with proposed budget; enforces unique applicant per task.
-8. `reviews`: Bilateral peer ratings (1–5) and comments for completed tasks.
-
----
+4. `tasks`: Core marketplace listings with budget and status lifecycle (`OPEN`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`).
+5. `admin_activity_logs`: Audit log of administrative moderation and profile actions.
+6. `skills`: Reusable technical and academic competencies.
+7. `task_skills`: Many-to-Many junction table with composite primary key `(task_id, skill_id)` satisfying 1NF and 2NF.
+8. `student_skills`: Many-to-One skill tags linked to student users.
+9. `applications`: Student proposals with proposed budget (`PENDING`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`); enforces unique applicant per task.
+10. `task_submissions`: Deliverable records (`submission_notes`, `attachment_file`, `external_link`, `status`: `SUBMITTED`, `APPROVED`, `REVISION_REQUESTED`).
+11. `reviews`: Bilateral peer ratings (1–5) and comments for completed tasks.
 
 ### 5.2 Stored Procedures & Functions
 - **`GetStudentTasks(IN p_user_id INT)`:** Returns all tasks posted by a student with categories, budget, status, and application counts.
 - **`GetAverageTaskBudget()`:** Stored function calculating average budget across non-cancelled tasks.
 - **`GetTaskStatistics(IN p_task_id INT)`:** Returns breakdown of applications (Pending, Accepted, Rejected, Withdrawn) for a specific task.
-
----
 
 ### 5.3 Database Triggers
 - **`before_task_update`:** Enforces non-negative budgets (`SIGNAL SQLSTATE '45000'`) and automatically refreshes `updated_at`.
@@ -149,8 +158,8 @@ http://localhost/CampusTaskmain/
 
 ## 6. Security & Data Integrity Highlights
 
-- **SQL Injection Prevention:** 100% prepared statements via PHP Data Objects (PDO) with strict associative fetching. Dynamic sorting columns strictly whitelisted.
-- **Cross-Site Scripting (XSS):** Every printed value is escaped using `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` through the global helper `e()`.
-- **Password Security:** Salted bcrypt hashing using PHP's native `password_hash()` and `password_verify()`.
-- **Database Transactions:** Critical multi-step operations (e.g. accepting an applicant, posting tasks with skills, deleting tasks) are wrapped in atomic transactions (`$pdo->beginTransaction()` / `$pdo->commit()`).
-- **Role-Based Access Control (RBAC):** Backend session and role verification (`require_login()`, `require_student()`, `require_admin()`) executed on every protected endpoint.
+- **SQL Injection Prevention:** 100% prepared statements via PDO with associative fetching and whitelisted dynamic `ORDER BY` sorting.
+- **Cross-Site Scripting (XSS):** Output escaped using `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` via the global `e()` helper.
+- **Password Security:** Salted bcrypt hashing using `password_hash()` and `password_verify()`.
+- **Atomic Database Transactions:** Multi-step operations (accepting an applicant, approving deliverables, posting tasks with skills, deleting tasks) are wrapped in `$pdo->beginTransaction()` / `$pdo->commit()`.
+- **Role-Based Access Control (RBAC):** Server-side session and role checks (`require_login()`, `require_student()`, `require_admin()`) on every protected endpoint.
