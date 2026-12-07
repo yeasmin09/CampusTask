@@ -1,7 +1,11 @@
 # CampusTask: A University-Based Student Freelance Task Marketplace
 
 **Course:** CSE 2291 — Database Management System (DBMS)  
-**Team Size:** 2 Members (Person A and Person B)  
+**Team Size:** 2 Members  
+**Team Members:**
+- **Person A:** Shanti Akter Bithi (Student ID: `41240202292`)
+- **Person B:** Joynob Akter Yesmin (Student ID: `41240202291`)
+
 **Duration:** 12 Days  
 **Tech Stack:** Plain PHP 8 (PDO), MySQL / MariaDB, Vanilla HTML5 / CSS3 / JavaScript, XAMPP  
 **Local URL:** `http://localhost/CampusTaskmain/` (or `http://localhost/CampusTask/`)
@@ -26,7 +30,7 @@ CampusTask is a secure peer-to-peer collaboration marketplace built for universi
 
 The project features are strictly and equally divided into two distinct functional scopes:
 
-| Component / Responsibility | Person A (Task Side) | Person B (Workflow Side) |
+| Component / Responsibility | Person A — Shanti Akter Bithi (`41240202292`) | Person B — Joynob Akter Yesmin (`41240202291`) |
 |---|---|---|
 | **Authentication & Profile** | Registration (`register.php`), Profile (`student/profile.php`) | Login / Logout (`login.php`, `logout.php`), RBAC (`includes/auth.php`) |
 | **Marketplace & Tasks** | Post (`student/post-task.php`), Edit/Delete (`student/edit-task.php`), Browse/Search/Filter/Sort (`student/tasks.php`), Details (`student/task-details.php`), Landing (`index.php`) | Apply (`student/apply.php`), My Applications (`student/my-applications.php`), Manage Applicants (`student/applications.php`) |
