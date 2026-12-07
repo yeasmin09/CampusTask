@@ -15,7 +15,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_student();
 
 // Only accept POST requests
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     redirect('student/tasks.php');
 }
 
