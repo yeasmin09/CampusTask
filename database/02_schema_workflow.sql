@@ -83,3 +83,41 @@ CREATE TABLE IF NOT EXISTS `reviews` (
         FOREIGN KEY (`reviewee_id`) REFERENCES `users` (`user_id`) 
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
+-- Table 9: student_skills
+-- Stores skills associated with student profiles
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `student_skills` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `skill_name` VARCHAR(100) NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `uq_student_skill` UNIQUE (`user_id`, `skill_name`),
+    CONSTRAINT `fk_student_skills_user` 
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) 
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
+-- Table 10: task_submissions
+-- Stores deliverables submitted by accepted student freelancers
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `task_submissions` (
+    `submission_id` INT AUTO_INCREMENT PRIMARY KEY,
+    `task_id` INT NOT NULL,
+    `student_id` INT NOT NULL,
+    `submission_notes` TEXT NOT NULL,
+    `attachment_file` VARCHAR(255) NULL,
+    `external_link` VARCHAR(255) NULL,
+    `status` ENUM('SUBMITTED', 'APPROVED', 'REVISION_REQUESTED') NOT NULL DEFAULT 'SUBMITTED',
+    `review_notes` TEXT NULL,
+    `submitted_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `reviewed_at` DATETIME NULL,
+    CONSTRAINT `fk_submissions_task` 
+        FOREIGN KEY (`task_id`) REFERENCES `tasks` (`task_id`) 
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_submissions_student` 
+        FOREIGN KEY (`student_id`) REFERENCES `users` (`user_id`) 
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

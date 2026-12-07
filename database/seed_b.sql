@@ -35,39 +35,45 @@ INSERT INTO `task_skills` (`task_id`, `skill_id`) VALUES
 (2, 9),  -- Task 2: Python Script (Data Analysis)
 (3, 4),  -- Task 3: Portfolio Webpage (HTML & CSS)
 (3, 5),  -- Task 3: Portfolio Webpage (JavaScript)
-(3, 2)   -- Task 3: Portfolio Webpage (PHP)
+(3, 2),  -- Task 3: Portfolio Webpage (PHP)
+(4, 7),  -- Task 4: Fest Poster (Graphic Design)
+(5, 8),  -- Task 5: LaTeX Formatting (Academic Writing)
+(6, 10), -- Task 6: Video Edit (Video Editing)
+(7, 3),  -- Task 7: MySQL ERD (MySQL)
+(8, 6),  -- Task 8: Calculus Tutoring
+(9, 10), -- Task 9: Promo Video (Video Editing)
+(10, 8), -- Task 10: IEEE Paper (Academic Writing)
+(11, 4), -- Task 11: Course Registration UI (HTML & CSS)
+(12, 9), -- Task 12: SPSS Analysis (Data Analysis)
+(13, 7), -- Task 13: Mascot Logo (Graphic Design)
+(14, 6)  -- Task 14: Discrete Math Tutoring
 ON DUPLICATE KEY UPDATE `task_id` = VALUES(`task_id`);
 
 -- -------------------------------------------------------------
 -- 3. Seed Applications
--- User IDs:
--- 2 = Rafi (Student)
--- 3 = Nusrat (Student)
--- (Assuming Seed A creates users 1: Admin, 2: Rafi, 3: Nusrat)
 -- -------------------------------------------------------------
-
--- Application on Task 1 (OPEN task): Rafi posted task 1, Nusrat applied
 INSERT INTO `applications` (`application_id`, `task_id`, `applicant_id`, `proposal`, `proposed_budget`, `status`, `applied_at`) VALUES
-(1, 1, 3, 'Hello! I have created multiple departmental slide presentations and can deliver high-quality visual slides within 48 hours.', 25.00, 'PENDING', NOW() - INTERVAL 2 DAY)
-ON DUPLICATE KEY UPDATE `status` = VALUES(`status`);
-
--- Application on Task 2 (IN_PROGRESS task): Nusrat posted task 2, Rafi applied and was ACCEPTED
-INSERT INTO `applications` (`application_id`, `task_id`, `applicant_id`, `proposal`, `proposed_budget`, `status`, `applied_at`) VALUES
-(2, 2, 2, 'I have strong Python experience with pandas and regex. I can automate your CSV data cleaning reliably.', 40.00, 'ACCEPTED', NOW() - INTERVAL 4 DAY)
-ON DUPLICATE KEY UPDATE `status` = VALUES(`status`);
-
--- Application on Task 3 (COMPLETED task): Rafi posted task 3, Nusrat applied and was ACCEPTED
-INSERT INTO `applications` (`application_id`, `task_id`, `applicant_id`, `proposal`, `proposed_budget`, `status`, `applied_at`) VALUES
-(3, 3, 3, 'I specialize in clean HTML5/CSS3 and responsive design. Will build your portfolio page with clean code.', 50.00, 'ACCEPTED', NOW() - INTERVAL 7 DAY)
+(1, 1, 3, 'Hello! I have created multiple departmental slide presentations and can deliver high-quality visual slides within 48 hours.', 25.00, 'PENDING', NOW() - INTERVAL 2 DAY),
+(2, 2, 2, 'I have strong Python experience with pandas and regex. I can automate your CSV data cleaning reliably.', 40.00, 'ACCEPTED', NOW() - INTERVAL 4 DAY),
+(3, 3, 3, 'I specialize in clean HTML5/CSS3 and responsive design. Will build your portfolio page with clean code.', 50.00, 'ACCEPTED', NOW() - INTERVAL 7 DAY),
+(4, 7, 2, 'I have scored A+ in DBMS CSE 2291 and can build clean 3NF relational schemas with clear ERD documentation.', 1600.00, 'ACCEPTED', NOW() - INTERVAL 1 DAY),
+(5, 7, 10, 'I can assist with the database normalization and SQL queries.', 1500.00, 'REJECTED', NOW() - INTERVAL 1 DAY),
+(6, 8, 9, 'As a mathematics graduate student, I have tutored over 20 students in calculus and can provide step-by-step exam worksheets.', 1200.00, 'ACCEPTED', NOW() - INTERVAL 3 DAY),
+(7, 9, 7, 'Skilled in Premiere Pro and CapCut with experience making event promos and reels.', 2000.00, 'PENDING', NOW() - INTERVAL 1 DAY),
+(8, 10, 11, 'Extensive experience formatting journal papers to IEEE Transactions standards.', 900.00, 'PENDING', NOW() - INTERVAL 1 DAY),
+(9, 11, 3, 'Expert in Bootstrap 5 and UI layouts. Will deliver mobile-friendly course selection cards with dynamic credit counter.', 2500.00, 'ACCEPTED', NOW() - INTERVAL 2 DAY),
+(10, 11, 2, 'Can develop the frontend using vanilla JS and Bootstrap.', 2300.00, 'PENDING', NOW() - INTERVAL 1 DAY),
+(11, 12, 5, 'Proficient with SPSS cross-tabulation and generating publication-ready charts.', 1350.00, 'PENDING', NOW() - INTERVAL 1 DAY),
+(12, 13, 8, 'Experienced with vector mascot designs in Adobe Illustrator. Will provide high-res SVG and PNG packs.', 1800.00, 'ACCEPTED', NOW() - INTERVAL 5 DAY),
+(13, 14, 9, 'I can explain graph theory proofs, tree traversals, and induction step-by-step.', 1000.00, 'PENDING', NOW() - INTERVAL 10 HOUR)
 ON DUPLICATE KEY UPDATE `status` = VALUES(`status`);
 
 -- -------------------------------------------------------------
 -- 4. Seed Reviews
--- Task 3 is COMPLETED, so both parties exchanged reviews
 -- -------------------------------------------------------------
 INSERT INTO `reviews` (`review_id`, `task_id`, `reviewer_id`, `reviewee_id`, `rating`, `comment`, `created_at`) VALUES
--- Task Poster (Rafi - ID 2) reviewing Accepted Freelancer (Nusrat - ID 3)
 (1, 3, 2, 3, 5, 'Exceptional work! Delivered a clean, perfectly responsive portfolio page ahead of deadline. Very polite and easy to communicate with.', NOW() - INTERVAL 3 DAY),
--- Freelancer (Nusrat - ID 3) reviewing Task Poster (Rafi - ID 2)
-(2, 3, 3, 2, 5, 'Great collaborator! Clear requirements and prompt feedback. Would definitely work on their tasks again.', NOW() - INTERVAL 3 DAY)
+(2, 3, 3, 2, 5, 'Great collaborator! Clear requirements and prompt feedback. Would definitely work on their tasks again.', NOW() - INTERVAL 3 DAY),
+(3, 8, 6, 9, 5, 'Mahmudul bhai explained calculus concepts so clearly! Scored high in the midterm thanks to his tutoring.', NOW() - INTERVAL 1 DAY),
+(4, 13, 9, 8, 5, 'Stunning mascot illustration and very responsive to minor vector tweaks. Highly recommended designer!', NOW() - INTERVAL 4 DAY)
 ON DUPLICATE KEY UPDATE `rating` = VALUES(`rating`);

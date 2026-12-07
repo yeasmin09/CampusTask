@@ -34,8 +34,12 @@ CREATE TABLE IF NOT EXISTS `profiles` (
     `user_id` INT NOT NULL UNIQUE,
     `student_id` VARCHAR(50) NULL,
     `department` VARCHAR(100) NULL,
+    `academic_level` VARCHAR(50) NULL DEFAULT 'Undergraduate',
+    `university_name` VARCHAR(150) NULL DEFAULT 'Ahsanullah University of Science and Technology',
+    `academic_year` VARCHAR(100) NULL DEFAULT '3rd Year / 1st Semester',
     `bio` TEXT NULL,
     `profile_image` VARCHAR(255) NULL,
+    `skills` TEXT NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT `fk_profiles_user` 
         FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) 
@@ -76,4 +80,22 @@ CREATE TABLE IF NOT EXISTS `tasks` (
     CONSTRAINT `fk_tasks_category` 
         FOREIGN KEY (`category_id`) REFERENCES `categories` (`category_id`) 
         ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
+-- Table 5: admin_activity_logs
+-- Audit log tracking important administrative governance actions
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `admin_activity_logs` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `admin_id` INT NOT NULL,
+    `admin_name` VARCHAR(100) NOT NULL,
+    `action` VARCHAR(100) NOT NULL,
+    `target_type` VARCHAR(50) NOT NULL,
+    `target_id` INT NULL,
+    `details` TEXT NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_activity_admin` 
+        FOREIGN KEY (`admin_id`) REFERENCES `users` (`user_id`) 
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
